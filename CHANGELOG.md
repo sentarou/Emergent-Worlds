@@ -1,0 +1,12 @@
+# Changelog
+
+## [0.1.0] - 2027-01-01
+
+### Added
+- Soporte nativo para Ollama local (`/api/chat` con streaming NDJSON y salida estructurada JSON) usando `lfm3:latest` como modelo por defecto (`--model`, `--ollama-url`, `--llama`).
+- Módulo compartido `i18n.py` para mapear claves canónicas de la simulación a etiquetas en español sin romper determinismo, mapas ni CSS.
+
+### Changed
+- Traducción completa al español de todos los prompts del sistema y de residentes, opciones, memorias, eventos, errores y notificaciones en `archive.py`, `simulate.py`, `go.py`, `society.py`, `survival.py`, `frontier.py`, `progress.py`, `naming.py`, `gifts.py` y `keeper.py`.
+- Traducción completa al español de la interfaz web del observador (`web/index.html`, `web/app.js`) y del panel privado de regalos (`web/keeper.html`), con nombre de modelo dinámico en lugar de referencia fija a Qwen3.
+- Actualización de `verify.py`, `public/build.py` y la suite de pruebas (`82` pruebas pasando con `py -m unittest discover`).

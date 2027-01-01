@@ -50,7 +50,6 @@ class EmploymentTests(unittest.TestCase):
         self.assertEqual(sum(p["energy"] for p in self.people), 8 * 50 - 2 * 15 + 7 * 44)
 
     def test_rejections_by_town_with_competing_limits(self):
-        # One job uses the final metal and sometimes also the last storage unit.
         for capacity, parts, reason in [(1, 499, "jobs"), (2, 499, "storage"), (2, 0, "supplies")]:
             with self.subTest(reason=reason):
                 w, people = deepcopy((self.w, self.people))
@@ -70,8 +69,6 @@ class EmploymentTests(unittest.TestCase):
                 self.assertEqual(w["civ"]["parts"], min(500, parts + 6))
 
     def test_foraging_keeps_original_binding_after_source_runs_out(self):
-        # Everyone prefers the larger orchard before work begins. Once depleted,
-        # the remaining applicants cannot redirect to the harbor or try again.
         self.w["stocks"].update(Orchards=3, Harbor=2)
         self.w["food"] = 0
         for p in self.people:
@@ -93,8 +90,8 @@ class EmploymentTests(unittest.TestCase):
         effects, _, _ = society.resolve(self.w, self.people, self.decisions, audit, employment=True)
         last = next(pid for pid, entry in audit.items() if entry["rank"] == 8)
         self.assertEqual(audit[last]["blocked"], "jobs")
-        self.assertIn("depleted", effects[last])
-        self.assertNotIn("full", effects[last])
+        self.assertIn("Fuente agotada", effects[last])
+        self.assertNotIn("Almacén lleno", effects[last])
 
     def test_one_fallback_claims_last_supplies_without_double_charging(self):
         self.w.update(wood=2, stone=2)
@@ -110,7 +107,7 @@ class EmploymentTests(unittest.TestCase):
         for action in ("vote", "build", "harvest"):
             with self.subTest(action=action):
                 w, people = deepcopy((self.w, self.people))
-                w["stocks"]["Harbor"] = 0  # Everyone can harvest, regardless of their rotating offer.
+                w["stocks"]["Harbor"] = 0
                 targets = {p["id"]: society._choices(w, people, p)[action][1] for p in people}
                 choices = {pid: {"action": "tend", "fallback": action} for pid in targets}
                 audit = {}

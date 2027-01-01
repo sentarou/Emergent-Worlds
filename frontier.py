@@ -6,10 +6,10 @@ slots. No research, migration or production happens simply by waiting.
 """
 from collections import Counter
 
+import i18n
 import progress
 
 ACTIONS = {"craft", "survey", "found", "develop", "migrate", "tend"}
-# biome, local specialty, output per worker, survey points needed
 LANDS = {
     "Alderfall": ("River", "food", 6, 0),
     "Sunreach": ("Plains", "food", 9, 8),
@@ -20,7 +20,6 @@ LANDS = {
     "Highwater": ("Coast", "food", 9, 10),
     "Orbit": ("Orbit", "parts", 6, 20),
 }
-# bonus, uses, recipe. A kit travels with its owner between settlements.
 TOOLS = {
     "Stone kit": (1, 5, {"wood": 1, "stone": 1}),
     "Bronze kit": (2, 8, {"wood": 2, "stone": 2}),
@@ -62,8 +61,8 @@ def wear(p, action):
     tool["durability"] -= 1
     if not tool["durability"]:
         p["tool"] = None
-        return f" {tool['name']} wore out."
-    return f" {tool['name']} has {tool['durability']} uses left."
+        return f" {i18n.label(tool['name'])} se desgastó."
+    return f" A {i18n.label(tool['name'])} le quedan {tool['durability']} usos."
 
 
 def rest_bonus(w, p):
@@ -73,9 +72,11 @@ def rest_bonus(w, p):
 def context(w, p):
     town, tool = p["town"], p["tool"]
     site = w["lands"][town]
-    inventory = f"{tool['name']} ({tool['durability']} uses)" if tool else "no tools"
-    return (f"Home: {town}, level {site['level']} ({site['biome']}, local {site['resource']}). "
-            f"You carry {inventory}. Towns share supplies. Frontier work and travel cost 15 energy.")
+    place = i18n.place_label(w, town)
+    inventory = f"{i18n.label(tool['name'])} ({tool['durability']} usos)" if tool else "sin herramientas"
+    return (f"Hogar: {place}, nivel {site['level']} ({i18n.label(site['biome'])}, "
+            f"recurso local {i18n.label(site['resource'])}). "
+            f"Llevas {inventory}. Los pueblos comparten suministros. El trabajo fronterizo y los viajes cuestan 15 de energía.")
 
 
 def _craft(w):
@@ -96,7 +97,7 @@ def _reachable(w, name):
 
 
 def _price(bill):
-    return progress.price(bill).replace("pads", "ship sections")
+    return progress.price(bill)
 
 
 def _bill(action, target):
@@ -139,15 +140,16 @@ def job_counts():
 def production_block(w, town):
     """First constraint that prevents this prebound application at its work rank."""
     site = w["lands"][town]
+    place = i18n.place_label(w, town)
     jobs = _jobs(w, site)
     if jobs >= site["level"]:
-        return "jobs", f"{town}: all {jobs}/{site['level']} jobs taken."
+        return "jobs", f"{place}: los {jobs}/{site['level']} empleos están ocupados."
     if not _yield(w, site):
-        return "storage", f"{town}: {site['resource']} storage full."
+        return "storage", f"{place}: almacén de {i18n.label(site['resource'])} lleno."
     bill = _bill("tend", town)
     if not progress.can(w, bill):
         missing = {k: n - w["civ"][k] for k, n in bill.items() if w["civ"][k] < n}
-        return "supplies", f"{town}: short of {_price(missing)} for production."
+        return "supplies", f"{place}: faltan {_price(missing)} para producir."
     return "", ""
 
 
@@ -156,12 +158,12 @@ def employment_report(w):
     lines = []
     for town, s in w.get("employment", {}).items():
         causes = [f"{s[key]} {reason}" for key, reason in (
-            ("jobs", "no jobs"), ("storage", "full storage"), ("supplies", "missing inputs")
+            ("jobs", "sin empleo"), ("storage", "almacén lleno"), ("supplies", "faltan insumos")
         ) if s[key]]
-        line = (f"{town} ({w['lands'][town]['resource']}): {s['applications']} applied, "
-                f"{s['filled']}/{s['capacity']} jobs filled")
-        lines.append(line + (", rejected: " + ", ".join(causes) if causes else "") + ".")
-    return " Last shift's production: " + " ".join(lines) if lines else ""
+        line = (f"{i18n.place_label(w, town)} ({i18n.label(w['lands'][town]['resource'])}): "
+                f"{s['applications']} solicitudes, {s['filled']}/{s['capacity']} empleos cubiertos")
+        lines.append(line + (", rechazadas: " + ", ".join(causes) if causes else "") + ".")
+    return " La producción del turno anterior: " + " ".join(lines) if lines else ""
 
 
 def options(w, people, p):
@@ -171,21 +173,22 @@ def options(w, people, p):
     town, lands = p["town"], w["lands"]
     choices = {}
     site = lands[town]
+    place = i18n.place_label(w, town)
     if not p["tool"] and (kit := _craft(w)):
         bonus, uses, bill = TOOLS[kit]
-        choices["craft"] = (f"Make {kit} for {_price(bill)}: +{bonus} gathering/building for {uses} uses", kit)
+        choices["craft"] = (f"Fabricar {i18n.place_label(w, kit)} por {_price(bill)}: +{bonus} recolección o construcción durante {uses} usos", kit)
     bill = _bill("develop", town)
     if site["level"] < MAX_LEVEL and progress.can(w, bill):
-        wear_note = " and 1 tool charge" if p["tool"] else ""
+        wear_note = " y 1 carga de herramienta" if p["tool"] else ""
         choices["develop"] = (
-            f"Build +{_work(p)} at {town} {site['work']}/{site['required']} for {_price(bill)}{wear_note}. "
-            f"Next level adds {_beds(town)} beds, 1 job, +2 rest", town)
+            f"Construir +{_work(p)} en {place} {site['work']}/{site['required']} por {_price(bill)}{wear_note}. "
+            f"El siguiente nivel añade {_beds(town)} camas, 1 empleo, +2 de descanso", town)
     bill = _bill("tend", town)
     gain = _yield(w, site)
     if gain and _jobs(w, site) < site["level"] and progress.can(w, bill):
-        cost = f" with {_price(bill)}" if bill else ""
-        choices["tend"] = (f"Produce up to {gain} public {site['resource']} at {town}{cost} "
-                           f"({site['level']} jobs per shift)", town)
+        cost = f" con {_price(bill)}" if bill else ""
+        choices["tend"] = (f"Producir hasta {gain} de {i18n.label(site['resource'])} para el pueblo en {place}{cost} "
+                           f"({site['level']} empleo{'s' if site['level'] != 1 else ''} por turno)", town)
 
     occupancy = Counter(q["town"] for q in people)
     survey, found, migrate = [], [], []
@@ -206,19 +209,21 @@ def options(w, people, p):
     if survey:
         key = survey[index % len(survey)]
         dest = lands[key]
-        cost = " using 1 tool charge" if p["tool"] else ""
-        choices["survey"] = (f"Map {key} ({dest['biome']}, {dest['resource']}) "
-                             f"{dest['survey']}/{dest['goal']}{cost}", key)
+        cost = " usando 1 carga de herramienta" if p["tool"] else ""
+        choices["survey"] = (f"Cartografiar {i18n.place_label(w, key)} ({i18n.label(dest['biome'])}, "
+                             f"{i18n.label(dest['resource'])}) {dest['survey']}/{dest['goal']}{cost}", key)
     if found:
         key = found[index % len(found)]
-        choices["found"] = (f"Found and move to {key} (local {lands[key]['resource']}) "
-                            f"for {_price(_bill('found', key))}", key)
+        choices["found"] = (f"Fundar y mudarse a {i18n.place_label(w, key)} "
+                            f"(recurso local {i18n.label(lands[key]['resource'])}) "
+                            f"por {_price(_bill('found', key))}", key)
     if migrate:
         key = migrate[index % len(migrate)]
         dest = lands[key]
-        cost = f" for {_price(PASSAGE)}" if key == "Orbit" else ""
-        choices["migrate"] = (f"Move to {key}{cost} ({occupancy[key]}/{dest['capacity']} residents, "
-                              f"local {dest['resource']})", key)
+        cost = f" por {_price(PASSAGE)}" if key == "Orbit" else ""
+        choices["migrate"] = (f"Mudarse a {i18n.place_label(w, key)}{cost} "
+                              f"({occupancy[key]}/{dest['capacity']} residentes, "
+                              f"recurso local {i18n.label(dest['resource'])})", key)
     return choices
 
 
@@ -227,59 +232,64 @@ def act(w, people, p, action, target, events):
     site = w["lands"].get(target)
     bill = _bill(action, target)
     if p["energy"] < 15 or not progress.can(w, bill):
-        return f"Could not {action} at {target}. Insufficient energy or supplies. Nothing spent."
+        return "No se pudo completar la acción. Energía o suministros insuficientes. No se gastó nada."
     if action == "craft":
         bonus, uses, _ = TOOLS[target]
         p["tool"] = dict(name=target, durability=uses, bonus=bonus)
-        result = f"Made {target} (+{bonus} gathering or construction, {uses} uses)."
+        result = f"Fabricó {i18n.label(target)} (+{bonus} recolección o construcción, {uses} usos)."
     elif action == "survey":
+        place = i18n.place_label(w, target)
         remaining = site["goal"] - site["survey"]
         if not remaining:
-            return f"Others already mapped {target}. Kept tools and energy."
+            return f"Otros ya cartografiaron {place}. Conservó herramientas y energía."
         gain = min(remaining, 1 + int(bool(p["tool"])) + int("rail" in w.get("civ", {}).get("known", {})))
         site["survey"] += gain
-        result = f"Mapped {gain} points of {target} ({site['survey']}/{site['goal']})." + wear(p, action)
+        result = f"Cartografió {gain} puntos de {place} ({site['survey']}/{site['goal']})." + wear(p, action)
         if gain == remaining:
-            events.append(f"{p['name']} finished surveying {target}. Settlement is possible.")
+            events.append(f"{p['name']} terminó de cartografiar {place}. Ya es posible fundar un asentamiento.")
     elif action == "found":
+        place = i18n.place_label(w, target)
         if site["founded"] is not None or site["survey"] != site["goal"]:
-            return f"Could not found {target}. No open surveyed site remains."
+            return f"No se pudo fundar {place}. No queda ningún sitio abierto ya cartografiado."
         site.update(founded=w["tick"] + 1, founder=p["id"], level=1, capacity=_beds(target))
         p.update(town=target, place="Commons")
-        result = f"Founded {target} and moved there. Space for {site['capacity']} residents."
-        events.append(f"{p['name']} founded {target}, a new {site['biome'].lower()} settlement.")
+        result = f"Fundó {place} y se mudó allí. Espacio para {site['capacity']} residentes."
+        events.append(f"{p['name']} fundó {place}, un nuevo asentamiento de tipo {i18n.label(site['biome']).lower()}.")
     elif action == "migrate":
+        place = i18n.place_label(w, target)
         if sum(q["town"] == target for q in people) >= site["capacity"]:
-            return f"{target} filled up. Stayed in {p['town']} without spending resources."
-        result = f"Moved from {p['town']} to {target}."
+            return f"{place} se llenó. Se quedó en {i18n.place_label(w, p['town'])} sin gastar recursos."
+        result = f"Se mudó de {i18n.place_label(w, p['town'])} a {place}."
         p.update(town=target, place="Commons")
     elif action == "develop":
+        place = i18n.place_label(w, target)
         if site["level"] >= MAX_LEVEL:
-            return f"{target} reached its final building level before work began."
+            return f"{place} alcanzó su nivel máximo de construcción antes de empezar el trabajo."
         gain = min(site["required"] - site["work"], _work(p))
         site["work"] += gain
-        result = f"Contributed {gain} building work in {target}." + wear(p, action)
+        result = f"Aportó {gain} de trabajo de construcción en {place}." + wear(p, action)
         if site["work"] == site["required"]:
             site["level"] += 1
             site["work"] = 0
             site["required"] = site["required"] + 4 if site["level"] < MAX_LEVEL else 0
             site["capacity"] += _beds(target)
-            result += f" Reached level {site['level']}, now {site['capacity']} beds."
-            events.append(f"{p['name']} completed level {site['level']} of {target}, adding {_beds(target)} beds.")
+            result += f" Alcanzó el nivel {site['level']}, ahora {site['capacity']} camas."
+            events.append(f"{p['name']} completó el nivel {site['level']} de {place}, añadiendo {_beds(target)} camas.")
     elif action == "tend":
+        place = i18n.place_label(w, target)
         gain, jobs = _yield(w, site), _jobs(w, site)
         if not gain or jobs >= site["level"]:
-            return f"{target} has no remaining jobs or storage space. No energy spent."
+            return f"{place} no tiene empleos ni espacio de almacenamiento disponibles. No se gastó energía."
         site.update(last_tended=w["tick"] + 1, jobs=jobs + 1)
         item = site["resource"]
         (w if item in w else w["civ"])[item] += gain
-        result = f"Produced {gain} public {item} in {target}."
+        result = f"Produjo {gain} de {i18n.label(item)} para el pueblo en {place}."
     else:
-        raise ValueError(f"Unknown frontier action: {action}")
+        raise ValueError(f"Acción fronteriza desconocida: {action}")
     progress.pay(w, bill)
     p["energy"] -= 15
-    cost = f" and {_price(bill)}" if bill else ""
-    return result + f" Spent 15 energy{cost}."
+    cost = f" y {_price(bill)}" if bill else ""
+    return result + f" Gastó 15 de energía{cost}."
 
 
 def ledger(w, p):

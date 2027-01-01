@@ -1,27 +1,28 @@
 """Historical eras are gates. All research, prototypes and launches require resident actions."""
 import random
 
-ERAS = ['Agrarian','Classical','Medieval','Industrial','Electric','Information','Space']
-# Each row is a choice between public welfare, production and coordination.
+import i18n
+
+ERAS = ['Agraria','Clásica','Medieval','Industrial','Eléctrica','Información','Espacial']
 TREE = [
- [('canals','Canals','Protect crops against drought and improve fruit yields'),
-  ('bronze','Bronze tools','Cut the energy cost of extracting materials'),
-  ('script','Writing','Share discoveries and accelerate research')],
- [('rotation','Crop rotation','Protect soil and increase food production'),
-  ('mill','Watermills','Produce more timber per trip'),
-  ('schools','Universities','Train new researchers faster')],
- [('sanitation','Sanitation','Limit losses from crowded housing'),
-  ('steam','Steam engines','Double metal output at the cost of smoke'),
-  ('press','Printing press','Spread knowledge and speed up prototypes')],
- [('cold','Refrigeration','Cut overnight food spoilage when powered'),
-  ('grid','Power grid','Generate more energy per load of timber'),
-  ('rail','Railways','Transport more stone from the quarry')],
- [('clean','Clean power','Produce energy without consuming timber or emitting smoke'),
-  ('chips','Semiconductors','Double production of precision parts'),
-  ('computer','Computing','Accelerate research and forecast shortages')],
- [('habitat','Life support','Enable long missions beyond the atmosphere'),
-  ('rocket','Propulsion','Enable orbital launch vehicles'),
-  ('satellite','Orbital navigation','Enable guidance and weather satellites')]
+ [('canals','Canales','Protege los cultivos contra la sequía y mejora el rendimiento de la fruta'),
+  ('bronze','Herramientas de bronce','Reduce el coste de energía al extraer materiales'),
+  ('script','Escritura','Comparte descubrimientos y acelera la investigación')],
+ [('rotation','Rotación de cultivos','Protege el suelo y aumenta la producción de comida'),
+  ('mill','Molinos de agua','Produce más madera por viaje'),
+  ('schools','Universidades','Forma nuevos investigadores más rápido')],
+ [('sanitation','Saneamiento','Limita las pérdidas por vivienda abarrotada'),
+  ('steam','Máquinas de vapor','Duplica la producción de metal a cambio de humo'),
+  ('press','Imprenta','Difunde el conocimiento y acelera los prototipos')],
+ [('cold','Refrigeración','Reduce el deterioro nocturno de la comida con electricidad'),
+  ('grid','Red eléctrica','Genera más electricidad por carga de madera'),
+  ('rail','Ferrocarriles','Transporta más piedra desde la cantera')],
+ [('clean','Energía limpia','Produce electricidad sin consumir madera ni emitir humo'),
+  ('chips','Semiconductores','Duplica la producción de piezas de precisión'),
+  ('computer','Computación','Acelera la investigación y prevé escaseces')],
+ [('habitat','Soporte vital','Permite misiones largas más allá de la atmósfera'),
+  ('rocket','Propulsión','Permite vehículos de lanzamiento orbital'),
+  ('satellite','Navegación orbital','Permite satélites de guiado y meteorología')]
 ]
 CATALOG = {key:dict(name=name, benefit=benefit, era=i, track=j,
                     theory=32+12*i, trials=8+3*i)
@@ -36,7 +37,7 @@ def begin(w, people, events):
                     soil=100, crisis='', last_flight=None, milestones=[])
     for p in people:
         p['expertise'] = [0,0,0]
-    events.append("Residents opened the first workshops to tackle failing harvests and resource shortages.")
+    events.append("Los residentes abrieron los primeros talleres para hacer frente a las cosechas fallidas y la escasez de recursos.")
 
 
 def costs(stage):
@@ -63,7 +64,7 @@ def recipes(w):
 
 
 def price(bill):
-    return ' + '.join(f'{v} {k}' for k,v in bill.items()) or 'renewables'
+    return ' + '.join(f'{v} {i18n.label(k)}' for k,v in bill.items()) or 'renovables'
 
 
 def can(w, bill):
@@ -87,47 +88,47 @@ def pressure(w):
     c=w['civ']
     reasons=[]
     if c['missed'] or w['food']<100:
-        reasons.append("Hunger threatens workers")
+        reasons.append("El hambre amenaza a los trabajadores")
     if c['soil']<70:
-        reasons.append("Depleted soil is reducing harvests")
+        reasons.append("El suelo agotado está reduciendo las cosechas")
     if c['crisis']:
         reasons.append(c['crisis'])
     if c['pollution']>=35:
-        reasons.append("Pollution drains energy and harms fisheries")
+        reasons.append("La contaminación agota la energía y daña las pesquerías")
     if c['shortage']:
-        reasons.append("Power shortages cut recovery")
+        reasons.append("La escasez de electricidad reduce la recuperación")
     for key in available(c):
         item=CATALOG[key]
         bill=costs(item['era'])
         if c['research'].get(key,[0])[0]>=item['theory'] and not can(w,bill):
             missing=[k for k,n in bill.items() if not can(w,{k:n})]
-            reasons.append(f"To prototype {item['name']}, replenish {' and '.join(missing)}")
+            reasons.append(f"Para crear el prototipo de {item['name']}, repón {' y '.join(i18n.label(k) for k in missing)}")
             break
     if 'computer' in c['known'] and c['era']>=4 and c['power'] < [0,0,0,0,5,9,14][c['era']]*3:
-        reasons.append("Forecast: less than three shifts of electricity in reserve")
+        reasons.append("Previsión: quedan menos de tres turnos de electricidad en reserva")
     if min(w['wood'],w['stone'])<12:
-        reasons.append("Low building supplies stall prototypes")
+        reasons.append("Pocos materiales de construcción frenan los prototipos")
     if c['era']==6:
-        reasons.append("Expand the weather fleet to improve storm forecasts" if c['flights']
-                       else "Launching a weather satellite could protect crops and fisheries")
+        reasons.append("Amplía la flota meteorológica para mejorar las previsiones de tormenta" if c['flights']
+                       else "Lanzar un satélite meteorológico podría proteger cosechas y pesquerías")
     if not reasons:
-        reasons.append(["Drought threatens crops. Seek more reliable food" if 'canals' not in c['known']
-                        else "Canals protect the crops. Toolmaking and record keeping are still scarce",
-                        "Soil fertility is fragile. Better tools or education could help",
-                        "Crowding costs energy. New industries need reliable labor",
-                        "Industry produces smoke. Plan for rising demand",
-                        "The grid needs cleaner energy and precision components",
-                        "Storms disrupt food supplies. Orbital forecasts could protect harvests",
-                        "Launch weather satellites"][c['era']])
+        reasons.append(["La sequía amenaza las cosechas. Busca comida más fiable" if 'canals' not in c['known']
+                        else "Los canales protegen los cultivos. Fabricar herramientas y llevar registros sigue siendo escaso",
+                        "La fertilidad del suelo es frágil. Mejores herramientas o educación ayudarían",
+                        "El hacinamiento cuesta energía. Las nuevas industrias necesitan mano de obra fiable",
+                        "La industria produce humo. Planifica el aumento de la demanda",
+                        "La red necesita energía más limpia y componentes de precisión",
+                        "Las tormentas alteran el suministro de comida. Los pronósticos orbitales podrían proteger las cosechas",
+                        "Lanza satélites meteorológicos"][c['era']])
     return reasons
 
 
 def context(w,p):
     c=w['civ']
-    # Conditions, not objectives. Residents choose whether to develop at all.
-    return (f" {ERAS[c['era']]} era. Last turn: {c['missed']} missed meals, {c['shortage']} power deficit. "
-            f"{c['crisis']} Soil {c['soil']}/100, pollution {c['pollution']}/100, metal {c['metal']}, "
-            f"power {c['power']}, parts {c['parts']}. Welfare/industry/knowledge skills: {p['expertise']}.")
+    return (f" Era {ERAS[c['era']].lower()}. Último turno: {c['missed']} comidas perdidas, "
+            f"déficit de {c['shortage']} de electricidad. "
+            f"{c['crisis']} Suelo {c['soil']}/100, contaminación {c['pollution']}/100, metal {c['metal']}, "
+            f"electricidad {c['power']}, piezas {c['parts']}. Habilidades de bienestar/industria/conocimiento: {p['expertise']}.")
 
 
 def options(w,p):
@@ -145,9 +146,9 @@ def options(w,p):
         item=CATALOG[key]
         points,work=c['research'].get(key,[0,0])
         if points<item['theory']:
-            theory.append((f"Research {item['name']} {points}/{item['theory']}: {item['benefit']}",key))
+            theory.append((f"Investigar {item['name']} {points}/{item['theory']}: {item['benefit']}",key))
         elif can(w,costs(item['era'])):
-            trials.append((f"Build {item['name']} prototype {work}/{item['trials']} for "
+            trials.append((f"Construir prototipo de {item['name']} {work}/{item['trials']} por "
                            f"{price(costs(item['era']))}: {item['benefit']}",key))
     for name,entry in zip(('study','explore'),theory):
         choices[name]=entry
@@ -156,12 +157,12 @@ def options(w,p):
     for action,(era,bill,output,gain,smoke) in recipes(w).items():
         cap=16 if output=='pads' else 500
         if stage>=era and can(w,bill) and c[output]<cap:
-            extra = f", +{smoke} pollution" if smoke else ""
-            choices[action]=(f"Use {price(bill)} for {gain} {output if output!='pads' else 'spacecraft section'}{extra}",None)
+            extra = f", +{smoke} contaminación" if smoke else ""
+            choices[action]=(f"Usar {price(bill)} para obtener {gain} {i18n.label(output)}{extra}",None)
     if c['soil']<90 or c['pollution']>=5:
-        choices['restore']=("Reclaim soil +8, reduce pollution by 8",None)
+        choices['restore']=("Recuperar suelo +8, reducir la contaminación en 8",None)
     if stage==6 and c['pads']>=16 and c['power']>=8:
-        choices['launch']=("Launch weather satellite using completed ship + 8 power",None)
+        choices['launch']=("Lanzar satélite meteorológico usando la nave completada + 8 de electricidad",None)
     return choices
 
 
@@ -180,43 +181,43 @@ def act(w,p,action,target,events):
         name=item['name']
         field=item['track']
         if target in known:
-            return f"{name} was already adopted by an earlier team. Kept supplies and energy."
+            return f"{name} ya fue adoptado por un equipo anterior. Conservó suministros y energía."
         record=c['research'].setdefault(target,[0,0])
         if action=='apply':
             bill=costs(item['era'])
             if not can(w,bill):
-                return f"Could not prototype {name}. Other teams used up {price(bill)}."
+                return f"No se pudo crear el prototipo de {name}. Otros equipos agotaron {price(bill)}."
             pay(w,bill)
             gain=min(item['trials']-record[1],1+int('press' in known)+int(xp[field]>=18))
             record[1]+=gain
-            result=f"Added {gain} prototype work to {name} using {price(bill)}."
+            result=f"Añadió {gain} de trabajo de prototipo a {name} usando {price(bill)}."
             if record[1]==item['trials']:
                 known[target]=dict(tick=tick,pid=p['id'])
-                result+=f" Adopted {name}. {item['benefit']}."
-                events.append(f"{p['name']} completed {name}. {item['benefit']}.")
+                result+=f" Adoptó {name}. {item['benefit']}."
+                events.append(f"{p['name']} completó {name}. {item['benefit']}.")
         else:
             gain=min(item['theory']-record[0],2+int('script' in known)+int('computer' in known)
                      + int(xp[field]>=8)+int(p['role']=='Teacher'))
             if not gain:
-                return f"Research into {name} was already complete. Ready to prototype."
+                return f"La investigación sobre {name} ya estaba completa. Lista para el prototipo."
             record[0]+=gain
-            result=f"Contributed {gain} research to {name}."
+            result=f"Aportó {gain} de investigación a {name}."
             if record[0]==item['theory']:
-                events.append(f"{p['name']} demonstrated {name}. Prototypes now require {price(costs(item['era']))}.")
-                result+=" Theory complete. A prototype is needed."
+                events.append(f"{p['name']} demostró {name}. Los prototipos ahora requieren {price(costs(item['era']))}.")
+                result+=" Teoría completa. Hace falta un prototipo."
         p['place']=LABS[field]
     elif action=='restore':
         field=0
         soil,smoke=min(8,100-c['soil']),min(8,c['pollution'])
         if not (soil or smoke):
-            return "Restoration was already complete. Kept energy."
+            return "La restauración ya estaba completa. Conservó energía."
         c['soil']+=soil
         c['pollution']-=smoke
         p['place']='Orchards'
-        result=f"Recovered {soil} soil fertility and removed {smoke} pollution."
+        result=f"Recuperó {soil} de fertilidad del suelo y eliminó {smoke} de contaminación."
     elif action=='launch':
         if not can(w,{'pads':16,'power':8}):
-            return "Launch deferred. Another crew used the ship or power."
+            return "Lanzamiento aplazado. Otro equipo usó la nave o la electricidad."
         pay(w,{'pads':16,'power':8})
         field=2
         p['place']='Harbor'
@@ -224,26 +225,27 @@ def act(w,p,action,target,events):
         c['last_flight']=dict(pid=p['id'],tick=tick,success=success)
         if success:
             c['flights']+=1
-            result=f"Placed weather satellite {c['flights']} in orbit. Storm forecasts protect harvests."
+            result=f"Colocó el satélite meteorológico {c['flights']} en órbita. Los pronósticos de tormenta protegen las cosechas."
         else:
             c['pads']=6
-            result="Launch failed. Recovered six sections for the next spacecraft."
-        events.append(f"{p['name']} led the launch. {result}")
+            result="El lanzamiento falló. Se recuperaron seis secciones para la próxima nave."
+        events.append(f"{p['name']} dirigió el lanzamiento. {result}")
     else:
         era,bill,out,gain,smoke=recipes(w)[action]
         if not can(w,bill) or c[out]>=(16 if out=='pads' else 500):
-            return f"{action.capitalize()} halted. Stores filled or supplies claimed by another worker."
+            halted = {'smelt':'La fundición','generate':'La generación','fabricate':'La fabricación','assemble':'El ensamblaje'}[action]
+            return f"{halted} se detuvo. Almacenes llenos o suministros reclamados por otro trabajador."
         pay(w,bill)
         gain=min(gain,(16 if out=='pads' else 500)-c[out])
         c[out]+=gain
         c['pollution']=min(100,c['pollution']+smoke)
         p['place']={'smelt':'Quarry','generate':'Woodlands','fabricate':'Market','assemble':'Harbor'}[action]
-        result=f"Converted {price(bill)} to {gain} {out if out!='pads' else 'spacecraft section'}."
+        result=f"Convirtió {price(bill)} en {gain} {i18n.label(out)}."
         if smoke:
-            result+=f" Emitted {smoke} pollution."
+            result+=f" Emitió {smoke} de contaminación."
     xp[field]+=2 if 'schools' in known else 1
     p['energy']-=12
-    return result+" Spent 12 energy."
+    return result+" Gastó 12 de energía."
 
 
 def ledger(w,p):
@@ -272,27 +274,26 @@ def after_shift(w, order, counts, hungry, messages, events):
     c['shortage']=max(0,demand-c['power'])
     c['power']=max(0,c['power']-demand)
     if c['shortage']:
-        events.append(f"Blackout. Missing {c['shortage']} of {demand} power required this shift.")
+        events.append(f"Apagón. Faltan {c['shortage']} de {demand} de electricidad necesarios en este turno.")
     crowding=w['phase']=='Night' and stage>=2 and 'sanitation' not in known
     loss=2*int(crowding)+2*int(c['pollution']>=35)+3*int(c['shortage']>0)
     if loss:
-        labels=', '.join(label for label,flag in [('crowding',crowding),('smog',c['pollution']>=35),
-                                                  ('blackouts',c['shortage'])] if flag)
-        events.append(f"Residents lost up to {loss} energy from {labels}.")
+        labels=', '.join(label for label,flag in [('el hacinamiento',crowding),('la contaminación',c['pollution']>=35),
+                                                  ('los apagones',c['shortage'])] if flag)
+        events.append(f"Los residentes perdieron hasta {loss} de energía por {labels}.")
         for p in order:
             actual=min(loss,p['energy'])
             p['energy']-=actual
-            messages[p['id']].append(f"Lost {actual} energy to {labels}.")
+            messages[p['id']].append(f"Perdió {actual} de energía por {labels}.")
     if stage<6 and sum(CATALOG[k]['era']==stage for k in known)>=stage_needs(c):
         c['era']+=1
         c['since']=w['tick']+1
         c['milestones'].append(dict(era=c['era'],tick=c['since']))
-        events.append(f"Alderfall entered the {ERAS[c['era']]} era.")
+        events.append(f"Alderfall entró en la era {ERAS[c['era']].lower()}.")
     if w['phase']=='Night':
-        # Rain scarcity over a stretch of days can leave an entire harvest short.
-        c['crisis']='Drought cuts fruit growth' if (w['day']%9 in (5,6) and 'canals' not in known) else ''
+        c['crisis']='La sequía frena el crecimiento de la fruta' if (w['day']%9 in (5,6) and 'canals' not in known) else ''
         if c['crisis']:
-            events.append(c['crisis']+'. Canals would protect the orchards.')
+            events.append(c['crisis']+'. Los canales protegerían los huertos.')
 
 
 def yields(w,rate):

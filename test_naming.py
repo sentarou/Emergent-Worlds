@@ -125,7 +125,6 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(self.names["records"][-1]["status"], "rejected")
         self.assertEqual(self.names["labels"]["Alderfall"], "Alderfall")
         self.assertFalse(self.names["pending"])
-        # Let a different proposal lapse after a single supporting vote.
         actor = self.ids("propose")[0]
         self.advance({actor: choice("propose", "Old Ash")})
         voter = self.ids("support")[0]
@@ -143,7 +142,7 @@ class NamingTests(unittest.TestCase):
         w["lands"] = {"Alderfall": {"founded": 0}, "Sunreach": {"founded": None}}
         people[0]["tool"] = {"name": "Stone kit"}
         naming.begin(w, people)
-        self.assertIn("Canals", w["names"]["labels"])
+        self.assertIn("Canales", w["names"]["labels"])
         self.assertIn("Sunreach", w["names"]["labels"])
         self.assertIn("Stone kit", w["names"]["labels"])
 
@@ -157,10 +156,10 @@ class NamingTests(unittest.TestCase):
                         targets.add(opts["propose"][1])
             return targets
 
-        self.assertFalse({"Canals", "Sunreach"} & offered())
+        self.assertFalse({"Canales", "Sunreach"} & offered())
         w["lands"]["Sunreach"]["founded"] = 1
         w["civ"] = {"known": {"canals": {"tick": 1}}}
-        self.assertTrue({"Canals", "Sunreach", "Stone kit"} <= offered())
+        self.assertTrue({"Canales", "Sunreach", "Stone kit"} <= offered())
 
     def test_display_replaces_whole_public_tokens_only_once(self):
         self.names["labels"].update({"Harbor": "New Harbor", "Equal shares": "Free food"})

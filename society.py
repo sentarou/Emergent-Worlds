@@ -7,6 +7,7 @@ scarce resources. All persistent state fits in the JSON world and people.
 import random
 import re
 
+import i18n
 import progress
 import naming
 import frontier
@@ -17,12 +18,12 @@ PHASES = ("Morning", "Afternoon", "Evening", "Night")
 SEASONS = ("Spring", "Summer", "Autumn", "Winter")
 POLICIES = {"Equal shares": 3, "Common table": 5, "Private stores": 1}
 PROJECTS = {
-    "Irrigation": ("Orchards", "Faster fruit regrowth"),
-    "Breakwater": ("Harbor", "More fish return each turn"),
-    "Tree nursery": ("Woodlands", "Faster timber regrowth"),
-    "Stoneworks": ("Quarry", "Expose new stone faster"),
-    "Granary": ("Market", "More communal food storage"),
-    "Bathhouse": ("Commons", "Stronger rest"),
+    "Irrigation": ("Orchards", "Brotes de fruta más rápidos"),
+    "Breakwater": ("Harbor", "Vuelven más peces cada turno"),
+    "Tree nursery": ("Woodlands", "Rebrote de madera más rápido"),
+    "Stoneworks": ("Quarry", "Expone piedra nueva más rápido"),
+    "Granary": ("Market", "Mayor almacenamiento común de comida"),
+    "Bathhouse": ("Commons", "Descanso más reparador"),
 }
 ROLES = {
     "Grower": "harvest", "Beekeeper": "harvest",
@@ -38,7 +39,6 @@ GATHER = {
     "log": ("Woodlands", "wood", 4),
     "mine": ("Quarry", "stone", 4),
 }
-# One prebound alternative for Produce. No secondary speech, naming or family decisions.
 FALLBACKS = (set(GATHER) | {"rest", "vote", "build", "forage"}
              | frontier.ACTIONS | progress.ACTIONS) - {"tend"}
 CAP = {"Orchards": 420, "Harbor": 390, "Woodlands": 250, "Quarry": 230}
@@ -59,27 +59,35 @@ Alder Vale Imani Rivers Flint Moreno Watanabe Patel Moss Ha
 Bauer Noor Silva Osei Lin Ellis Stone Okafor Vega Hart
 Novak Cho Reed Wells Quinn Costa Park Amin Sen Brooks
 """.split()
-TRAITS = ("patient", "curious", "thrifty", "bold", "inventive", "ambitious",
-          "skeptical", "protective", "generous", "proud", "cautious", "pragmatic")
+TRAITS = ("paciente", "curioso", "ahorrador", "audaz", "inventivo", "ambicioso",
+          "escéptico", "protector", "generoso", "orgulloso", "cauteloso", "pragmático")
 BELIEFS = (
-    "Shared meals keep a town together", "Work should earn privileges",
-    "Too much charity breeds dependence", "Tradition deserves respect",
-    "Conservation beats short-term profit", "Fresh ideas deserve a trial",
-    "Trade makes strangers allies", "A promise is as binding as a law",
-    "Power must rotate among neighbors", "Family comes first",
-    "Building for the future is worth sacrifice", "Nobody should go hungry",
-    "A good village makes time for art", "Justice matters more than loyalty",
-    "Dissent protects the community", "Self-reliance brings freedom",
+    "Las comidas compartidas mantienen unido al pueblo",
+    "El trabajo debe ganar privilegios",
+    "Demasiada caridad genera dependencia",
+    "La tradición merece respeto",
+    "Conservar supera al beneficio inmediato",
+    "Las ideas nuevas merecen una oportunidad",
+    "El comercio convierte a extraños en aliados",
+    "Una promesa obliga tanto como una ley",
+    "El poder debe rotar entre los vecinos",
+    "La familia es lo primero",
+    "Construir para el futuro vale el sacrificio",
+    "Nadie debería pasar hambre",
+    "Un buen pueblo hace tiempo para el arte",
+    "La justicia importa más que la lealtad",
+    "La disidencia protege a la comunidad",
+    "La autosuficiencia trae libertad",
 )
 GOALS = (
-    "Win {friend}'s confidence", "Get {project} built before winter",
-    "Persuade {friend} to back Common table", "Earn enough to open a shop",
-    "Make my name as a {role}", "Keep {place} well supplied",
-    "Leave a legacy at {place}", "Help {friend} through hard times",
-    "Protect our reserves from waste", "Organize a feast with {friend}",
-    "Defend private ownership in the next vote", "Secure a steady food supply",
-    "Prove that {project} is worth the cost", "Make peace with {rival}",
-    "Outdo {rival} at work", "Learn about other trades from {friend}",
+    "Ganarse la confianza de {friend}", "Lograr que {project} esté construido antes del invierno",
+    "Convencer a {friend} de apoyar la Mesa común", "Ganar lo suficiente para abrir una tienda",
+    "Hacerme un nombre como {role}", "Mantener {place} bien abastecido",
+    "Dejar un legado en {place}", "Ayudar a {friend} en tiempos difíciles",
+    "Proteger nuestras reservas del desperdicio", "Organizar un festín con {friend}",
+    "Defender la propiedad privada en la próxima votación", "Asegurar un suministro estable de comida",
+    "Demostrar que {project} vale su coste", "Hacer las paces con {rival}",
+    "Superar a {rival} en el trabajo", "Aprender otros oficios de {friend}",
 )
 
 
@@ -99,7 +107,6 @@ def genesis():
     people = []
     for i, (name, role) in enumerate(zip(names, roles, strict=True)):
         place = PLACES[i % 6]
-        # Small recurring neighborhood circles and one cross-district contact.
         nearby = [j for j in range(len(names)) if j != i and j % 6 == i % 6]
         friend, rival = rng.sample(nearby, 2)
         other = rng.choice([j for j in range(len(names)) if j % 6 != i % 6])
@@ -109,8 +116,8 @@ def genesis():
             energy=rng.randrange(53, 101), food=rng.randint(1, 5), coins=rng.randint(2, 6),
             belief=rng.choice(BELIEFS),
             motivation=rng.choice(GOALS).format(
-                friend=names[friend], rival=names[rival], place=place,
-                role=role.lower(), project=rng.choice(list(PROJECTS))),
+                friend=names[friend], rival=names[rival], place=i18n.label(place),
+                role=i18n.label(role).lower(), project=i18n.label(rng.choice(list(PROJECTS)))),
             relationships={str(friend + 1): rng.randint(18, 50),
                            str(rival + 1): -rng.randint(9, 29),
                            str(other + 1): rng.randint(5, 20)},
@@ -133,11 +140,9 @@ def _choices(w, people, p):
     nearby = sorted((q for q in people if q["place"] == p["place"] and q.get("town")==p.get("town") and q["id"] != pid),
                     key=lambda q: q["id"])
     rng.shuffle(nearby)
-    result = {"rest": (f"Recover {_rest(w,p)} energy here", None)}
+    result = {"rest": (f"Recuperar {_rest(w,p)} de energía aquí", None)}
     tech = w.get("civ",{}).get("known",{})
     if p["energy"] >= 15 or ("bronze" in tech and p["energy"] >= 11):
-        # One food source and one material are offered each shift. An exhausted
-        # source shifts the opportunity toward the remaining alternative.
         for pair in [("harvest", "fish"), ("log", "mine")]:
             if p["energy"] < 15 and pair[0]=="harvest":
                 continue
@@ -152,41 +157,40 @@ def _choices(w, people, p):
             units = min(w["stocks"][place], base + bonus + int(skill == action) * 2 - life.impairment(p))
             if item == "food":
                 tax = min(POLICIES[w["policy"]], units - 1)
-                gain = f"{units} food ({tax} public)"
+                gain = f"{units} de comida ({tax} pública)"
             else:
-                gain = f"{units} public {item} + wage" + (" (11 energy)" if "bronze" in tech else "")
-            result[action] = (f"{place}: up to {gain}", None)
+                gain = f"{units} de {i18n.label(item)} pública + jornal" + (" (11 energía)" if "bronze" in tech else "")
+            result[action] = (f"{i18n.place_label(w, place)}: hasta {gain}", None)
         if p["energy"]>=15 and min(w["wood"], w["stone"]) >= 2:
             name = rng.choice(sorted(w["projects"]))
             pr = w["projects"][name]
-            result["build"] = (f"{name} {pr['progress']}/{pr['goal']} + wage: {pr['benefit']}", name)
+            result["build"] = (f"{i18n.place_label(w, name)} {pr['progress']}/{pr['goal']} + jornal: {pr['benefit']}", name)
     if str(pid) not in w["ballots"]:
         policy = rng.choice(list(POLICIES))
-        result["vote"] = (f"{policy}: {POLICIES[policy]}/6 food to town", policy)
+        result["vote"] = (f"{i18n.place_label(w, policy)}: {POLICIES[policy]}/6 de comida al pueblo", policy)
     if nearby:
         def relation(q):
             return p["relationships"].get(str(q["id"]), 0)
         def identify(q):
-            return f"{q['name'].split()[0]} (bond {relation(q):+d})"
+            return f"{q['name'].split()[0]} (vínculo {relation(q):+d})"
 
         known = [q for q in nearby if relation(q)]
         contact = rng.choice(known) if known and rng.random() < .6 else nearby[0]
-        result["talk"] = (f"Speak to {identify(contact)}, {contact['role']}", contact["id"])
+        result["talk"] = (f"Hablar con {identify(contact)}, {i18n.label(contact['role'])}", contact["id"])
         needy = min(nearby, key=lambda q: q["food"])
         if "life" in w and p["children"]:
             needy = min(nearby, key=lambda q: (q["food"], q["id"] not in p["children"]))
         if p["food"] >= 2 and needy["food"] < p["food"]:
-            result["share"] = (f"Give 1 food to {identify(needy)}, has {needy['food']}", needy["id"])
+            result["share"] = (f"Dar 1 comida a {identify(needy)}, tiene {needy['food']}", needy["id"])
         supplier = max(nearby, key=lambda q: q["food"])
         if supplier["food"] >= 3 and p["food"] <= 3:
             if p["coins"]:
-                result["trade"] = (f"Buy 2 food from {identify(supplier)} for 1 coin", supplier["id"])
+                result["trade"] = (f"Comprar 2 comida a {identify(supplier)} por 1 moneda", supplier["id"])
             if p["food"] <= 1 or relation(supplier) < -10:
-                result["steal"] = (f"Risk theft of 2 food from {identify(supplier)}", supplier["id"])
+                result["steal"] = (f"Arriesgarse a robar 2 comida a {identify(supplier)}", supplier["id"])
     if len(result) == 1:
         move = rng.choice([place for place in PLACES if place != p["place"]])
-        result["visit"] = (f"Meet neighbors at {move}", move)
-    # A goal may concern someone across town. The rendezvous takes this shift.
+        result["visit"] = (f"Reunirse con vecinos en {i18n.place_label(w, move)}", move)
     words = set(re.findall(r"[A-Za-z]+", p["motivation"]))
     named = sorted((q for q in people if q["id"] != pid and q.get("town")==p.get("town") and
                     any(n.split()[0] in words for n in [q["name"],*q.get("former_names",[])])),
@@ -194,7 +198,7 @@ def _choices(w, people, p):
     if named:
         q = named[w["tick"] % len(named)]
         if result.get("talk", (None, None))[1] != q["id"]:
-            result["seek"] = (f"Meet {q['name']} at {q['place']} and speak directly",
+            result["seek"] = (f"Encontrarse con {q['name']} en {i18n.place_label(w, q['place'])} y hablar directamente",
                               (q["id"], q["place"]))
     if "civ" in w:
         result.update(progress.options(w,p))
@@ -205,7 +209,7 @@ def _choices(w, people, p):
             result.pop(task,None)
         if "visit" in result:
             place = "Market" if p["place"]=="Commons" else "Commons"
-            result["visit"] = (f"Meet neighbors at {place}", place)
+            result["visit"] = (f"Reunirse con vecinos en {i18n.place_label(w, place)}", place)
     if "names" in w:
         result.update(naming.options(w,people,p))
     if "life" in w:
@@ -226,17 +230,19 @@ def context(world, people, p):
     own = p["relationships"]
     contacts = sorted((q for q in people if str(q["id"]) in own),
                       key=lambda q: -abs(own[str(q["id"])]))[:4]
-    ties = ", ".join(f"{q['name'].split()[0]} {own[str(q['id'])]:+d} at {q['place']}" + (f" ({q['town']})" if q.get("town")!=p.get("town") else "") for q in contacts)
-    votes = ", ".join(f"{k} {v}" for k, v in w["votes"].items())
-    stocks = ", ".join(f"{k} {v}" for k, v in w["stocks"].items())
-    return (f"Shared pantry {w['food']}/{w['pantry_capacity']}, "
-            f"wood {w['wood']}, stone {w['stone']}, treasury {w['treasury']}. "
-            f"Sources: {stocks}. Each turn eat 1 food (pantry covers shortages if able); "
-            "personal surplus above 7 goes to pantry. Labor costs 15 energy; "
-            "wage 1 coin for building, mining or logging while funded. Building uses 2 wood "
-            "and 2 stone. Night: recover 12 energy, pay 1 coin tax if above 2. "
-            f"Food law: {w['policy']} ({POLICIES[w['policy']]}/6 shared); "
-            f"nightly vote: {votes}. Your bonds: {ties or 'none'}."
+    ties = ", ".join(f"{q['name'].split()[0]} {own[str(q['id'])]:+d} en {i18n.place_label(w, q['place'])}"
+                     + (f" ({i18n.place_label(w, q['town'])})" if q.get("town")!=p.get("town") else "")
+                     for q in contacts)
+    votes = ", ".join(f"{i18n.place_label(w, k)} {v}" for k, v in w["votes"].items())
+    stocks = ", ".join(f"{i18n.place_label(w, k)} {v}" for k, v in w["stocks"].items())
+    return (f"Despensa común {w['food']}/{w['pantry_capacity']}, "
+            f"madera {w['wood']}, piedra {w['stone']}, tesoro {w['treasury']}. "
+            f"Fuentes: {stocks}. Cada turno se come 1 de comida (la despensa cubre la escasez si puede); "
+            "el excedente personal por encima de 7 va a la despensa. Trabajar cuesta 15 de energía; "
+            "jornal de 1 moneda por construir, minar o talar mientras haya fondos. Construir usa 2 de madera "
+            "y 2 de piedra. Noche: recupera 12 de energía, paga 1 moneda de impuesto si tienes más de 2. "
+            f"Ley de comida: {i18n.place_label(w, w['policy'])} ({POLICIES[w['policy']]}/6 compartida); "
+            f"votación nocturna: {votes}. Tus vínculos: {ties or 'ninguno'}."
             + (progress.context(w,p) if "civ" in w else "")
             + (" "+frontier.context(w,p) if "lands" in w else "")
             + frontier.employment_report(w))
@@ -252,36 +258,36 @@ def _interaction(rng, a, b, action, speech):
     """Exchange resources or words; return an event visible to both parties."""
     skill = ROLES.get(a["role"])
     if action == "talk":
-        detail = "spoke to"
+        detail = "habló con"
         changes = (3, 6 if skill == "talk" else 3)
     elif action == "share" and a["food"] > 0:
         a["food"] -= 1
         b["food"] += 1
-        detail = "gave 1 food to"
+        detail = "dio 1 comida a"
         changes = (4, 12 if skill == "share" else 8)
     elif action == "trade" and a["coins"] >= 1 and b["food"] >= 3:
         a["food"] += 2
         a["coins"] -= 1
         b["food"] -= 2
         b["coins"] += 1
-        detail = "bought 2 food for 1 coin from"
+        detail = "compró 2 comida por 1 moneda a"
         changes = (2, 5 if skill == "trade" else 2)
     elif action == "steal":
         if b["food"] >= 2 and rng.random() < .60:
             a["food"] += 2
             b["food"] -= 2
-            detail = "stole 2 food from"
+            detail = "robó 2 comida a"
         else:
-            detail = "failed to steal food from"
+            detail = "no logró robar comida a"
         changes = (-5, -23)
     else:
-        detail = f"lacked supplies for {action} with"
+        detail = f"no tuvo suministros para {action} con"
         changes = (0, 0)
     _bond(a, b, changes[0])
     _bond(b, a, changes[1])
     line = f"{a['name']} {detail} {b['name']}."
     if speech:
-        line += f" {a['name'].split()[0]} said “{speech}”"
+        line += f" {a['name'].split()[0]} dijo «{speech}»"
     return line
 
 
@@ -293,22 +299,23 @@ def _labor(w, p, action, target, events):
     if action == "build":
         project = w["projects"][target]
         p["place"] = project["place"]
+        target_label = i18n.place_label(w, target)
         if min(w["wood"], w["stone"]) < 2:
-            return f"Could not build {target}; other workers used the last materials."
+            return f"No se pudo construir {target_label}; otros trabajadores usaron los últimos materiales."
         w["wood"] -= 2
         w["stone"] -= 2
         gain = (2 if specialist else 1) + tool
         project["progress"] += gain
-        result = f"Added {gain} work to {target} using 2 wood and 2 stone."
+        result = f"Añadió {gain} de trabajo a {target_label} usando 2 de madera y 2 de piedra."
         if project["progress"] >= project["goal"]:
             project["level"] += 1
             project["progress"] -= project["goal"]
             project["goal"] += 8
             if target == "Granary":
                 w["pantry_capacity"] += 60
-            events.append(f"{p['name']} finished {target} level {project['level']}. "
+            events.append(f"{p['name']} terminó {target_label} nivel {project['level']}. "
                           f"{project['benefit']}.")
-            result += f" Completed level {project['level']}."
+            result += f" Nivel {project['level']} completado."
     else:
         place, item, base = GATHER[action]
         p["place"] = place
@@ -316,32 +323,34 @@ def _labor(w, p, action, target, events):
         gain = min(w["stocks"][place], base + bonus + 2 * specialist + tool - life.impairment(p))
         if item != "food":
             gain = min(gain, 1000 - w[item])
+        place_label = i18n.place_label(w, place)
+        item_label = i18n.label(item)
         if gain == 0:
             if "employment" in w:
-                cause = "Source depleted" if not w["stocks"][place] else "Storage full"
-                return f"No {item} collected at {place}. {cause}."
-            return f"No {item} collected at {place}. Source depleted or stores full."
+                cause = "Fuente agotada" if not w["stocks"][place] else "Almacén lleno"
+                return f"No se recogió {item_label} en {place_label}. {cause}."
+            return f"No se recogió {item_label} en {place_label}. Fuente agotada o almacenes llenos."
         w["stocks"][place] -= gain
         if item == "food":
             shared = min(POLICIES[w["policy"]], gain - 1)
             w["food"] += shared
             p["food"] += gain - shared
-            result = f"Collected {gain} food at {place}, contributed {shared} to the pantry."
+            result = f"Recogió {gain} de comida en {place_label}, aportó {shared} a la despensa."
         else:
             w[item] += gain
-            result = f"Delivered {gain} {item} from {place}."
+            result = f"Entregó {gain} de {item_label} desde {place_label}."
     if tool:
         result += " " + frontier.wear(p,action).strip()
     cost = 11 if action in ("log","mine") and "bronze" in known else 15
     p["energy"] -= cost
-    result += f" Spent {cost} energy."
+    result += f" Gastó {cost} de energía."
     if action not in ("harvest", "fish"):
         if w["treasury"] > 0:
             p["coins"] += 1
             w["treasury"] -= 1
-            result += " Earned 1 coin."
+            result += " Ganó 1 moneda."
         else:
-            result += " Treasury empty; no wage."
+            result += " Tesoro vacío; sin jornal."
     return result
 
 
@@ -350,30 +359,28 @@ def _night(w, order, messages, events):
     winners = [k for k, n in votes.items() if n == max(votes.values())]
     if len(winners) == 1 and winners[0] != w["policy"]:
         w["policy"] = winners[0]
-        events.append(f"{w['policy']} won the vote, with {max(votes.values())} of "
-                      f"{sum(votes.values())} ballots. {POLICIES[w['policy']]} of "
-                      "each six gathered rations now go to the pantry.")
+        events.append(f"{i18n.place_label(w, w['policy'])} ganó la votación, con {max(votes.values())} de "
+                      f"{sum(votes.values())} papeletas. {POLICIES[w['policy']]} de "
+                      "cada seis raciones recogidas van ahora a la despensa.")
     elif any(votes.values()):
-        events.append(f"After {sum(votes.values())} ballots, {w['policy']} remains in force.")
+        events.append(f"Tras {sum(votes.values())} papeletas, {i18n.place_label(w, w['policy'])} sigue vigente.")
     w["ballots"].clear()
     w["votes"] = dict.fromkeys(POLICIES, 0)
-    # Coin supply is conserved. Residents with savings return one coin daily
-    # to fund public wages. Work on the next shift depends on available funds.
     for p in order:
         if p["coins"] > 2:
             p["coins"] -= 1
             w["treasury"] += 1
-            messages[p["id"]].append("Paid 1 coin in tax.")
+            messages[p["id"]].append("Pagó 1 moneda de impuesto.")
         gain = min(12, 100 - p["energy"])
         p["energy"] += gain
         if gain:
-            messages[p["id"]].append(f"Recovered {gain} energy overnight.")
+            messages[p["id"]].append(f"Recuperó {gain} de energía durante la noche.")
     civ = w.get("civ",{})
     cooled = "cold" in civ.get("known",{}) and civ["power"]>=5
     spoiled = w["food"] // (40 if cooled else 10)
     w["food"] -= spoiled
     if spoiled:
-        events.append(f"{spoiled} rations spoiled overnight.")
+        events.append(f"{spoiled} raciones se echaron a perder durante la noche.")
 
 
 def _advance(w, rng, events):
@@ -383,14 +390,12 @@ def _advance(w, rng, events):
     season = w["tick"] // 28 % 4
     if w["season"] != SEASONS[season]:
         w["season"] = SEASONS[season]
-        events.append(f"{w['season']} begins in Alderfall.")
+        events.append(f"Comienza {i18n.label(w['season'])} en Alderfall.")
     if w["phase"] == "Morning":
         w["weather"] = rng.choice(("Clear", "Clear", "Cloudy", "Windy", "Rain", "Storm",
                                    "Snow" if season == 3 else "Rain"))
         if w["weather"] in ("Snow", "Storm"):
-            events.append(f"{w['weather']} slows the return of fish and fruit.")
-    # Each shift replenishes only a fraction of the local source. Bad weather
-    # and winter can be weathered by storing surplus or building improvements.
+            events.append(f"{i18n.label(w['weather'])} ralentiza la vuelta de peces y fruta.")
     rate = {"Orchards": (76, 85, 92, 38)[season], "Harbor": (66, 57, 54, 48)[season],
             "Woodlands": 39, "Quarry": 37}
     if w["weather"] in ("Snow", "Storm"):
@@ -436,22 +441,21 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
     happens before mutating any state, so invalid model output can be retried.
     """
     w = world
-    # Boundary flags let old turns replay with their original rules and wording.
     employment = employment or "employment" in w
     by_id = {p["id"]: p for p in people}
     if set(by_id) != set(decisions):
-        raise ValueError("Expected one decision per person")
+        raise ValueError("Se esperaba una decisión por persona")
     bindings, alternatives = {}, {}
     for pid, p in by_id.items():
         act = decisions[pid]["action"]
         available = _choices(w, people, p)
         if act not in available:
-            raise ValueError(f"Invalid action {act!r} for {pid}")
+            raise ValueError(f"Acción no válida {act!r} para {pid}")
         bindings[pid] = available[act][1]
         if employment and act == "tend":
             fallback = decisions[pid].get("fallback", "")
             if fallback != "" and (fallback not in FALLBACKS or fallback not in available):
-                raise ValueError(f"Invalid fallback {fallback!r} for {pid}")
+                raise ValueError(f"Alternativa no válida {fallback!r} para {pid}")
             alternatives[pid] = (fallback, available[fallback][1] if fallback else None)
 
     rng = random.Random(930001 + w["tick"])
@@ -483,7 +487,7 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
             original = _ledger(w, p, partner)
         counts[action] = counts.get(action, 0) + 1
         if denial and action == "tend":
-            result = denial + " No energy spent. No fallback chosen."
+            result = denial + " No se gastó energía. No se eligió alternativa."
         elif action in naming.ACTIONS:
             result = ""
         elif action in life.ACTIONS:
@@ -497,15 +501,15 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
         elif action == "rest":
             gain = min(100 - p["energy"], _rest(w,p))
             p["energy"] += gain
-            result = f"Rested at {p['place']}, recovered {gain} energy."
+            result = f"Descansó en {i18n.place_label(w, p['place'])}, recuperó {gain} de energía."
         elif action == "visit":
             p["place"] = target
-            result = f"Traveled to {target}."
+            result = f"Viajó a {i18n.place_label(w, target)}."
         elif action == "vote":
             w["votes"][target] += 1
             w["ballots"][str(pid)] = target
             p["place"] = "Commons"
-            result = f"Voted for {target} at the Commons."
+            result = f"Votó por {i18n.place_label(w, target)} en la Plaza."
         else:
             verb = action
             if action == "seek":
@@ -515,7 +519,7 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
             messages[target].append(result)
             links.append({"actor": pid, "target": target, "detail": result})
         if denial and action != "tend":
-            result = f"{denial} Fallback {action}: {result}"
+            result = f"{denial} Alternativa {action}: {result}"
         if p.get("town") == "Orbit" and p["place"] not in ("Commons","Market","Harbor"):
             p["place"] = "Market"
         if result:
@@ -536,17 +540,15 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
             if "life" in w or employment:
                 audit[pid]["total"] = len(order)
 
-    # All collected and donated rations are available before anyone eats.
     for p in order:
         extra = max(0, p["food"] - 7)
         if extra:
             p["food"] -= extra
             w["food"] += extra
-            messages[p["id"]].append(f"Sent {extra} surplus to the pantry.")
+            messages[p["id"]].append(f"Envió {extra} de excedente a la despensa.")
     helped = hungry = 0
     meal_order = order
     if employment:
-        # Neither work priority nor RNG draws for actions/weather affect meals.
         meal_seed = 1800001 + w["tick"]
         meal_order = [by_id[i] for i in sorted(by_id)]
         random.Random(meal_seed).shuffle(meal_order)
@@ -557,29 +559,29 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
         if p["food"] > 0:
             p["food"] -= 1
             source = "personal"
-            messages[p["id"]].append("Ate 1 ration.")
+            messages[p["id"]].append("Comió 1 ración.")
         elif w["food"] > 0:
             helped += 1
             source = "pantry"
             w["food"] -= 1
-            messages[p["id"]].append("Ate from the pantry.")
+            messages[p["id"]].append("Comió de la despensa.")
         else:
             hungry += 1
             loss = min(12, p["energy"])
             p["energy"] -= loss
-            messages[p["id"]].append(f"No meal. Lost {loss} energy.")
+            messages[p["id"]].append(f"Sin comida. Perdió {loss} de energía.")
         if "life" in w:
             life.meal(p, source, messages)
     if hungry:
-        events.append(f"The pantry ran dry. {hungry} residents missed a meal.")
+        events.append(f"La despensa se vació. {hungry} residentes se quedaron sin comida.")
     elif helped:
-        events.append(f"The pantry served {helped} residents this shift.")
+        events.append(f"La despensa atendió a {helped} residentes en este turno.")
     overflow = max(0, w["food"] - w["pantry_capacity"])
     if overflow:
         w["food"] -= overflow
-        events.append(f"Storage full. {overflow} excess rations went to waste.")
+        events.append(f"Almacén lleno. {overflow} raciones sobrantes se desperdiciaron.")
     if counts.get("steal"):
-        events.append(f"Residents reported {counts['steal']} theft attempts.")
+        events.append(f"Los residentes denunciaron {counts['steal']} intentos de robo.")
     if w["phase"] == "Night":
         _night(w, order, messages, events)
     if "civ" in w:
@@ -599,7 +601,6 @@ def resolve(world, people, decisions, audit=None, enable=False, registry=False, 
     if expansion and "lands" not in w:
         frontier.begin(w,people)
     if employment:
-        # A town can be founded or expanded during settlement.
         for name, site in w.get("lands", {}).items():
             if site["founded"] is not None:
                 stats = w["employment"].setdefault(name, frontier.job_counts())

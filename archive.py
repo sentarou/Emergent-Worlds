@@ -6,9 +6,10 @@ import time
 import zlib
 from pathlib import Path
 import gifts
+import i18n
 
 DB = Path(os.environ.get('EW_DB',Path(__file__).with_name('alder.sqlite3'))).resolve()
-MODEL = 'Qwen3-4B-Instruct-2507-Q4_K_M'
+MODEL = os.environ.get('EW_MODEL', 'lfm3:latest')
 
 
 def pack(value):
@@ -58,10 +59,10 @@ def initialize(db, genesis):
                 db.execute("UPDATE attempts SET response=? WHERE id=? AND status='running'",
                            (pack({'partial': slot['text']}), slot['id']))
             db.execute('DELETE FROM broadcast')
-        db.execute("UPDATE attempts SET status='interrupted',ended=?,error='Worker restarted before response was recorded' WHERE status='running'", (time.time(),))
+        db.execute("UPDATE attempts SET status='interrupted',ended=?,error='El trabajador se reinició antes de registrar la respuesta' WHERE status='running'", (time.time(),))
         if not db.execute('SELECT 1 FROM worlds LIMIT 1').fetchone():
             world, people = genesis()
-            save(db, world, people, {}, {}, [f'{len(people)} settlers founded Alderfall.'], [])
+            save(db, world, people, {}, {}, [f'{len(people)} colonos fundaron Alderfall.'], [])
 
 
 def save(db, world, people, choices, effects, events, links, audit=None):
@@ -75,9 +76,8 @@ def save(db, world, people, choices, effects, events, links, audit=None):
         related = [x for x in links if pid in (x['actor'], x['target'])]
         if not tick:
             aid, action = None, 'arrival'
-            memory = effect = f"I settled in {p['place']} as a {p['role'].lower()}. {p['motivation']}"
+            memory = effect = f"Me establecí en {i18n.place_label(world, p['place'])} como {i18n.label(p['role']).lower()}. {p['motivation']}"
         elif p.get('born') == tick:
-            # A newborn starts with a memory and first state, before any model call.
             aid, action = None, 'birth'
             memory = effect = effects[pid]
         else:
@@ -85,7 +85,7 @@ def save(db, world, people, choices, effects, events, links, audit=None):
                 db.execute("INSERT INTO ledger VALUES(?,?,?)", (tick, pid, pack(audit[pid])))
             aid, d = choices[pid]
             action, effect = d['action'], effects[pid]
-            memory = f"{action}: {effect} Goal at the time: {d['reason']}"
+            memory = f"{action}: {effect} Objetivo en ese momento: {d['reason']}"
         db.execute("INSERT INTO frames VALUES(?,?,?,?,?,?,?,?)",
                    (tick, pid, action, effect, memory, pack(p), pack(related), aid))
 
@@ -107,14 +107,11 @@ def recall(db, tick, pid):
     selected = list(past[:3])
     older = past[3:]
     if older:
-        # Resurface a rotating social memory or a different experience.
         social = [r for r in older if unpack(r['links'])]
         varied = [r for r in older if r['action'] not in {s['action'] for s in selected}]
         pool = social or varied or older
         selected.append(pool[(tick + pid) % len(pool)])
     if len(past) == 48:
-        # This range starts at the person's own first frame, which can be
-        # thousands of turns after the founding. Preserve the founder rotation.
         first = db.execute('SELECT MIN(tick) FROM frames WHERE pid=?', (pid,)).fetchone()[0]
         span = past[-1]['tick'] - first
         if span > 0:

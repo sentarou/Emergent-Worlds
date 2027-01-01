@@ -131,10 +131,10 @@ def build_live(target, write, nav):
     head = seo.head('/live/', LIVE_TITLE,
                     'Watch Alderfall’s AI residents live. Inspect the map, read model replies as they arrive and trace every choice to its costs, memories and consequences.',
                     crumbs=[(seo.NAME, '/'), ('Live view', '/live/')])
-    page = page.replace('<title>Alderfall · World observer</title>', head)
+    page = page.replace('<title>Alderfall · Observador del mundo</title>', head)
     page = page.replace('</head>', '<link rel="stylesheet" href="/navigation.css"></head>')
     page = page.replace('<body>', '<body>' + nav)
-    page = page.replace('Connecting to Alderfall…', """<div class="card pad">
+    page = page.replace('Conectando con Alderfall…', """<div class="card pad">
       <h1>Live AI civilization simulation</h1>
       <p>Follow the residents of Alderfall as they trade, build and choose what to discover next.
       Select a resident to see the memories, Qwen3 replies and outcomes behind each choice.</p>

@@ -27,13 +27,13 @@ def private_file(path, text):
 
 def shortcut(directory, port, token):
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token) or not 0 < port < 65536:
-        raise ValueError("Invalid shortcut parameters.")
+        raise ValueError("Parámetros de acceso directo no válidos.")
     path = directory / "Gifts.html"
     url = f"http://127.0.0.1:{port}/#key={token}"
-    private_file(path, f"""<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="referrer" content="no-referrer"><title>Emergent Worlds · Gifts</title>
+    private_file(path, f"""<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="referrer" content="no-referrer"><title>Emergent Worlds · Regalos</title>
 <body style="background:#10151d;color:white"><script>location.replace({json.dumps(url)})</script>
-<a style="color:#efca88" rel="noreferrer" href="{url}">Open private Gifts panel</a></body></html>""")
+<a style="color:#efca88" rel="noreferrer" href="{url}">Abrir panel privado de regalos</a></body></html>""")
     return path
 
 
@@ -64,11 +64,11 @@ class Handler(BaseHTTPRequestHandler):
         if (not re.fullmatch(r'127\.0\.0\.1:\d{1,5}', host)
                 or origin is not None and origin != 'http://' + host
                 or self.headers.get("Sec-Fetch-Site", "none") not in ("same-origin", "none")):
-            self.reply(403, {"error": "Use the private shortcut on this computer."})
+            self.reply(403, {"error": "Usa el acceso directo privado en este ordenador."})
             return False
         auth = self.headers.get('Authorization', '').encode()
         if not secrets.compare_digest(auth, self.server.authorization):
-            self.reply(401, {"error": "Open the current Gifts.html shortcut to sign in."})
+            self.reply(401, {"error": "Abre el acceso directo actual Gifts.html para iniciar sesión."})
             return False
         return True
 
@@ -76,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/':
             return self.reply(200, PAGE.read_bytes())
         if self.path != '/api/status':
-            return self.reply(404, {"error": "Unknown page."})
+            return self.reply(404, {"error": "Página desconocida."})
         if not self.authorized():
             return
         try:
@@ -86,33 +86,33 @@ class Handler(BaseHTTPRequestHandler):
                 people = [p for p in archive.residents(db, world['tick']) if not p.get('died')]
                 records = gifts.history(db)
         except (sqlite3.Error, TypeError):
-            return self.reply(503, {"error": "The world is starting. Please try again shortly."})
+            return self.reply(503, {"error": "El mundo está iniciando. Inténtalo de nuevo en breve."})
         self.reply(200, dict(world=world, people=people, resources=gifts.RESOURCES,
                              personal=gifts.PERSONAL, gifts=records))
 
     def do_POST(self):
         if self.path != '/api/gifts':
-            return self.reply(404, {"error": "Unknown page."})
+            return self.reply(404, {"error": "Página desconocida."})
         if not self.authorized():
             return
         if self.headers.get_content_type() != "application/json":
-            return self.reply(415, {"error": "Send JSON."})
+            return self.reply(415, {"error": "Envía JSON."})
         length = self.headers.get("Content-Length", "")
         if not re.fullmatch(r"[0-9]{1,4}", length) or not 1 <= int(length) <= 1024:
-            return self.reply(413, {"error": "Invalid request length."})
+            return self.reply(413, {"error": "Longitud de solicitud no válida."})
         try:
             body = json.loads(self.rfile.read(int(length)))
             if not isinstance(body, dict) or set(body) != {'resource','amount','pid','request_id'}:
-                raise ValueError("Expected one gift and one request ID.")
+                raise ValueError("Se esperaba un regalo y un ID de solicitud.")
             with closing(archive.connect()) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 record = gifts.enqueue(db, **body)
         except (TypeError, json.JSONDecodeError, UnicodeDecodeError, RecursionError):
-            return self.reply(400, {"error": "Invalid gift request."})
+            return self.reply(400, {"error": "Solicitud de regalo no válida."})
         except ValueError as exc:
             return self.reply(400, {"error": str(exc)})
         except sqlite3.Error:
-            return self.reply(503, {"error": "World unavailable. Retry with the same request."})
+            return self.reply(503, {"error": "Mundo no disponible. Reintenta con la misma solicitud."})
         self.reply(200, {"gift": record})
 
 

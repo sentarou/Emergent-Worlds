@@ -93,13 +93,14 @@ class KeeperTests(unittest.TestCase):
             private=observer.query(self.db,'/api/turn',dict(pid=['3'],tick=['1']))
             self.assertEqual(len(public['gifts']),1)
             self.assertEqual(len(private['gifts']),2)
-            self.assertIn('Owner gifts',private['after']['memory'])
+            self.assertIn('Los regalos del propietario',private['after']['memory'])
             self.assertEqual(public['gifts'][0]['applied'],50)
             self.assertEqual(private['after']['person']['food'],7)
             self.assertTrue(simulate.turn(self.db,pool))
         ask=observer.query(self.db,'/api/turn',dict(pid=['3'],tick=['2']))['attempts'][0]['request']
-        self.assertIn("50 food",ask['body']['prompt'])
-        self.assertIn("Owner gifts",ask['body']['prompt'])
+        prompt=ask['body']['messages'][-1]['content']
+        self.assertIn("50 comida",prompt)
+        self.assertIn("Los regalos del propietario",prompt)
         self.assertEqual(gifts.at_turn(self.db,2),[])
         verify.verify(self.db)
         self.assertEqual(json.loads(self.request(path,self.gift)[1])['gift']['status'],'applied')

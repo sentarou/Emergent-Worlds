@@ -59,6 +59,39 @@ class ArchiveTests(unittest.TestCase):
         self.assertIsNone(decision)
         self.assertTrue(error)
 
+    def test_ollama_ndjson_stream(self):
+        p = self.people[0]
+        req = simulate.prepare(self.w, self.people, p, archive.recall(self.db, 1, 1), 0)
+        self.assertIn("messages", req["body"])
+        self.assertIn("format", req["body"])
+        self.assertNotIn("prompt", req["body"])
+        self.assertNotIn("json_schema", req["body"])
+        d = dict(action="rest", reason="Descansar", speech="", belief="", motivation="")
+        encoded = json.dumps(d)
+        chunks = [
+            dict(message=dict(role="assistant", content=encoded[:5]), done=False),
+            dict(message=dict(role="assistant", content=encoded[5:]), done=False),
+            dict(message=dict(role="assistant", content=""), done=True, done_reason="stop",
+                 model="test", prompt_eval_count=77, eval_count=5, total_duration=1, eval_duration=1),
+        ]
+        data = "".join(json.dumps(c) + "\n" for c in chunks)
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(data.encode())) as urlopen:
+            q = SimpleQueue()
+            result, decision, error = simulate.infer(req, 123, q)
+        self.assertIsNone(error)
+        self.assertEqual(d, decision)
+        self.assertEqual(q.get_nowait(), (123, encoded[:5]))
+        self.assertEqual(q.get_nowait(), (123, encoded[5:]))
+        self.assertEqual(len(result["chunks"]), 3)
+        self.assertEqual(result["usage"], {"prompt_tokens": 77, "completion_tokens": 5})
+        self.assertEqual(result["model"], "test")
+        self.assertEqual(result["choices"][0]["finish_reason"], "stop")
+        body = json.loads(urlopen.call_args.args[0].data)
+        self.assertIn("messages", body)
+        self.assertIn("format", body)
+        self.assertNotIn("prompt", body)
+        self.assertNotIn("json_schema", body)
+
     def test_interruption_and_replay(self):
         db=self.db
         act=dict(action="rest",reason="Sleep",speech="",belief="",motivation="")
@@ -79,7 +112,6 @@ class ArchiveTests(unittest.TestCase):
                 self.assertTrue(simulate.turn(db,pool))
                 self.assertEqual(model.call_count,1)
         verify.verify(db)
-        # All actors on a partially accepted pre-upgrade shift keep its rules.
         self.assertNotIn('employment', archive.latest(db))
         t=observer.query(db,'/api/turn',{'pid':['1'],'tick':['1']})
         self.assertEqual([a['status'] for a in t['attempts']],['interrupted','accepted'])
@@ -113,29 +145,28 @@ class ArchiveTests(unittest.TestCase):
         detail = observer.query(db, '/api/turn', dict(tick=['2'], pid=[str(pid)]))
         self.assertTrue(detail["ledger"]["fallback_used"])
         memory = archive.recall(db, 3, pid)
-        self.assertIn("jobs", memory[0]["memory"])
-        self.assertIn("Voted", memory[0]["memory"])
+        self.assertIn("empleos", memory[0]["memory"])
+        self.assertIn("Votó", memory[0]["memory"])
         p = people[pid-1]
         req = simulate.prepare(w, people, p, memory, 0)
-        self.assertIn("100 applied", req["body"]["prompt"])
-        self.assertIn("99", req["body"]["prompt"])
-        self.assertIn(memory[0]["memory"], req["body"]["prompt"])
-        opts = req["body"]["json_schema"]["properties"]["fallback"]["enum"]
+        prompt = req["body"]["messages"][-1]["content"]
+        self.assertIn("100 solicitudes", prompt)
+        self.assertIn("99", prompt)
+        self.assertIn(memory[0]["memory"], prompt)
+        opts = req["body"]["format"]["properties"]["fallback"]["enum"]
         self.assertIn("", opts)
         self.assertIn("rest", opts)
         self.assertNotIn("tend", opts)
-        self.assertNotIn("vote", opts)  # Already voted this day.
+        self.assertNotIn("vote", opts)
         with patch("urllib.request.urlopen", return_value=stream(produce)):
             _, choice, error = simulate.infer(req, 1, SimpleQueue())
         self.assertIsNone(choice)
         self.assertTrue(error)
         p["energy"] = 0
         exhausted = simulate.prepare(w, people, p, memory, 0)
-        self.assertIn("100 applied", exhausted["body"]["prompt"])
-        self.assertNotIn("fallback", exhausted["body"]["json_schema"]["properties"])
+        self.assertIn("100 solicitudes", exhausted["body"]["messages"][-1]["content"])
+        self.assertNotIn("fallback", exhausted["body"]["format"]["properties"])
 
-        # Technology histories must include research actually attempted as a
-        # fallback while the action log retains the original application.
         with simulate.futures.ThreadPoolExecutor(2) as pool:
             study = dict(produce, fallback="study")
             with patch("urllib.request.urlopen", side_effect=[stream(study) for _ in self.people]):

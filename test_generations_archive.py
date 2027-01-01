@@ -16,8 +16,6 @@ import verify
 
 def founders():
     w, people = society.genesis()
-    # Two founders deliberately have non-contiguous IDs. The older one is
-    # beyond any possible lifespan and dies on the first active survival turn.
     elder, adult = people[1], people[7]
     elder.update(age=101, relationships={})
     adult.update(id=114, age=30, place=elder["place"], relationships={})
@@ -67,7 +65,7 @@ class GenerationsArchiveTests(unittest.TestCase):
         birth = observer.query(db, "/api/turn", {"pid": ["115"], "tick": ["3"]})
         self.assertIsNone(birth["before"])
         self.assertEqual(birth["after"]["action"], "birth")
-        self.assertIn("was born", birth["after"]["memory"])
+        self.assertIn("nació", birth["after"]["memory"])
         self.assertEqual(birth["after"]["person"]["parent"], 114)
         self.assertEqual(birth["attempts"], [])
         self.assertIsNone(birth["ledger"])
@@ -102,8 +100,6 @@ class GenerationsArchiveTests(unittest.TestCase):
 
     def test_recall_uses_age_of_the_personal_archive(self):
         db = self.db
-        # Simulate a resident born 500 turns after founding. No model call
-        # should ever attempt to recall a nonexistent earlier life.
         pid = 304
         self.assertEqual(archive.recall(db, 500, pid), [])
         for tick in range(500, 570):

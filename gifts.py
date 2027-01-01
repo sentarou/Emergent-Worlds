@@ -6,9 +6,9 @@ No function here commits a transaction or exposes the private request ID.
 """
 import re
 
-RESOURCES = {"food": "Food", "wood": "Timber", "stone": "Stone",
-             "metal": "Metal", "power": "Power", "parts": "Parts"}
-PERSONAL = {"food": "Food", "energy": "Energy"}
+RESOURCES = {"food": "Comida", "wood": "Madera", "stone": "Piedra",
+             "metal": "Metal", "power": "Electricidad", "parts": "Piezas"}
+PERSONAL = {"food": "Comida", "energy": "Energía"}
 MAX_AMOUNT = 1000
 _INDUSTRY = {"metal", "power", "parts"}
 _EMERGENCY = "gods.emergency.food.*"
@@ -56,8 +56,6 @@ def _exists(db):
 
 def _public(row):
     gid, resource, amount, pid, requested, tick, prior, result, credited, detail, source = row
-    # A settled receipt with no inventory balances means the recipient died.
-    # A full inventory still has real balances and is recorded as applied.
     if tick is None:
         status, overflow = "pending", None
     elif prior is None:
@@ -73,15 +71,13 @@ def _public(row):
 def enqueue(db, request_id, resource, amount, pid=None):
     """Queue once. Retrying the same intent returns its current public receipt."""
     if type(request_id) is not str or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,128}", request_id):
-        raise ValueError("Invalid request ID.")
+        raise ValueError("ID de solicitud no válido.")
     if pid is not None and (type(pid) is not int or not 0 < pid < 2**63):
-        raise ValueError("Choose a living resident.")
+        raise ValueError("Elige un residente vivo.")
     if type(resource) is not str or resource not in (RESOURCES if pid is None else PERSONAL):
-        raise ValueError("Invalid resource for this recipient.")
+        raise ValueError("Recurso no válido para este destinatario.")
     if type(amount) is not int or not 1 <= amount <= MAX_AMOUNT:
-        raise ValueError(f"Choose a whole amount between 1 and {MAX_AMOUNT}.")
-    # Check for retries first. An old receipt stays retrievable after a death.
-    # Keep the same writer lock through validation and insertion.
+        raise ValueError(f"Elige una cantidad entera entre 1 y {MAX_AMOUNT}.")
     if not db.in_transaction:
         db.execute("BEGIN IMMEDIATE")
     lookup = f"SELECT {_PUBLIC} FROM gifts WHERE request_id=?"
@@ -92,7 +88,7 @@ def enqueue(db, request_id, resource, amount, pid=None):
             from archive import unpack
             frame = db.execute("SELECT state FROM frames WHERE tick=? AND pid=?", (tick, pid)).fetchone()
             if not frame or unpack(frame[0]).get("died"):
-                raise ValueError("Choose a living resident.")
+                raise ValueError("Elige un residente vivo.")
         db.execute("""
             INSERT INTO gifts(request_id, resource, amount, pid, requested_tick)
             VALUES (?, ?, ?, ?, ?)
@@ -100,7 +96,7 @@ def enqueue(db, request_id, resource, amount, pid=None):
         row = db.execute(lookup, (request_id,)).fetchone()
     receipt = _public(row)
     if (receipt["resource"], receipt["amount"], receipt["pid"]) != (resource, amount, pid):
-        raise ValueError("Request ID already belongs to a different gift.")
+        raise ValueError("El ID de solicitud ya pertenece a otro regalo.")
     return receipt
 
 
@@ -109,9 +105,9 @@ def history(db, limit=50, before=None):
     if not _exists(db):
         return []
     if type(limit) is not int or not 0 <= limit <= 500:
-        raise ValueError("Invalid page size.")
+        raise ValueError("Tamaño de página no válido.")
     if before is not None and (type(before) is not int or not 0 <= before < 2**63):
-        raise ValueError("Invalid gift cursor.")
+        raise ValueError("Cursor de regalos no válido.")
     clause, params = ("", (limit,)) if before is None else ("WHERE id<?", (before, limit))
     return [_public(row) for row in db.execute(
         f"SELECT {_PUBLIC} FROM gifts {clause} ORDER BY id DESC LIMIT ?", params)]
@@ -138,8 +134,8 @@ def announce(db, world, events):
     """, (_EMERGENCY, world["tick"])).fetchall()
     if rows:
         total = sum(amount for _, amount, _ in rows)
-        receipts = ", ".join(f"gift #{gid} added {amount} on turn {tick}" for gid, amount, tick in rows)
-        life["aid"] = f"The gods gifted {total} emergency food rations to the pantry ({receipts})."
+        receipts = ", ".join(f"el regalo #{gid} añadió {amount} en el turno {tick}" for gid, amount, tick in rows)
+        life["aid"] = f"Los dioses regalaron {total} raciones de comida de emergencia a la despensa ({receipts})."
         events.append(life["aid"])
 
 
@@ -148,11 +144,10 @@ def _target(world, residents, pid, resource):
         person = residents[pid]
         return person, 7 if resource == "food" else 100, person["name"]
     if resource in _INDUSTRY:
-        # An old world without workshops cannot accept industrial inputs.
-        return world.get("civ"), 500 if "civ" in world else 0, "public stores"
+        return world.get("civ"), 500 if "civ" in world else 0, "las reservas públicas"
     if resource == "food":
-        return world, world["pantry_capacity"], "the pantry"
-    return world, 1000, "public stores"
+        return world, world["pantry_capacity"], "la despensa"
+    return world, 1000, "las reservas públicas"
 
 
 def _deliver(world, people, events, records, *, replaying=False):
@@ -162,9 +157,9 @@ def _deliver(world, people, events, records, *, replaying=False):
         if pid is not None and (pid not in residents or residents[pid].get("died")):
             if replaying:
                 if (record["before"], record["after"], record["applied"]) != (None, None, 0):
-                    raise ValueError(f"Gift #{record['id']} did not reproduce its stored outcome.")
+                    raise ValueError(f"El regalo #{record['id']} no reprodujo su resultado guardado.")
             else:
-                detail = f"Owner gift #{record['id']} was not applied. Resident #{pid} died before delivery."
+                detail = f"El regalo del propietario #{record['id']} no se aplicó. El residente #{pid} murió antes de la entrega."
                 record.update(tick=world["tick"], status="unapplied", before=None, after=None,
                               applied=0, overflow=0, detail=detail)
             events.append(record["detail"])
@@ -175,12 +170,12 @@ def _deliver(world, people, events, records, *, replaying=False):
         after = before + added
         if replaying:
             if (before, after, added) != (record["before"], record["after"], record["applied"]):
-                raise ValueError(f"Gift #{record['id']} did not reproduce its stored outcome.")
+                raise ValueError(f"El regalo #{record['id']} no reprodujo su resultado guardado.")
         else:
             label = (PERSONAL if pid is not None else RESOURCES)[key].lower()
-            detail = f"Owner gift #{record['id']} added {added} {label} to {recipient}."
+            detail = f"El regalo del propietario #{record['id']} añadió {added} {label} a {recipient}."
             if added < amount:
-                detail += f" {amount - added} exceeded capacity."
+                detail += f" {amount - added} excedió la capacidad."
             record.update(tick=world["tick"], status="applied", before=before, after=after,
                           applied=added, overflow=amount-added, detail=detail)
         if added:
@@ -192,8 +187,6 @@ def apply(db, world, people, events):
     """Deliver queued gifts in submission order. The caller saves and commits."""
     if not _exists(db):
         return []
-    # A Python sqlite3 context manager by itself does not start a transaction.
-    # Acquire the worker's writer lock before selecting the pending batch.
     if not db.in_transaction:
         db.execute("BEGIN IMMEDIATE")
     records = [_public(row) for row in db.execute(
@@ -225,7 +218,8 @@ def remember(records, effects):
         added, overflow = totals.get(r["resource"], (0, 0))
         totals[r["resource"]] = added + r["applied"], overflow + r["overflow"]
     for pid, totals in summaries.items():
-        items = [f"{added} {key}" + (f" ({extra} over capacity)" if extra else "")
+        items = [f"{added} {RESOURCES.get(key, PERSONAL.get(key, key)).lower()}"
+                 + (f" ({extra} por encima de la capacidad)" if extra else "")
                  for key, (added, extra) in totals.items()]
-        effects[pid] = "Owner gifts added " + " and ".join(items) + ". " + effects[pid]
+        effects[pid] = "Los regalos del propietario añadieron " + " y ".join(items) + ". " + effects[pid]
     return effects

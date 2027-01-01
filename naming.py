@@ -8,6 +8,7 @@ from functools import lru_cache
 import re
 import unicodedata
 
+import i18n
 import frontier
 import progress
 
@@ -23,7 +24,6 @@ def begin(w, people):
     """Open a registry while retaining every existing name and gameplay key."""
     if "names" in w:
         return
-    # Import here because society also imports this module for settlement.
     from society import PLACES
     keys = ["Alderfall", *PLACES, *w["projects"], *w["votes"],
             *TECHNOLOGIES, *w.get("lands", {})]
@@ -48,8 +48,6 @@ def _register(w, people):
 
 @lru_cache(maxsize=16)
 def _matcher(tokens):
-    # Longest first protects compound labels such as "New Harbor" from
-    # another expansion of "Harbor". Single-pass substitution avoids cascades.
     choices = sorted(tokens, key=lambda s: (-len(s), s))
     return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, choices)) + r")(?!\w)")
 
@@ -87,31 +85,28 @@ def options(w, people, p):
     choices = {}
     own = f"person:{pid}"
     if slot < 2 and now >= state["cooldowns"].get(own, 0):
-        choices["rename"] = (f"Choose a new personal name for yourself, currently {p['name']}. "
-                             "Explain why and put just the new name in speech.", own)
+        choices["rename"] = (f"Elegir un nombre personal nuevo para ti, actualmente {p['name']}. "
+                             "Explica por qué y pon solo el nombre nuevo en el discurso.", own)
     public_slot = slot - len(people) // 2
     if 0 <= public_slot < min(2, MAX_PENDING - len(pending)):
-        # Traverse the entire registry, including discoveries as they become
-        # available. Sorting makes the rotation stable after a JSON round trip.
         keys = sorted((k for k in labels if _eligible(w, k) and k not in pending
                        and now >= state["cooldowns"].get(k, 0)),
                       key=lambda k: (k != "Alderfall", k))
         if public_slot < len(keys):
             key = keys[(elapsed * 2 + public_slot) % len(keys)]
-            choices["propose"] = (f"Suggest a new name for {labels[key]} for a public vote. "
-                                  "Explain why and put just the new name in speech.", key)
+            choices["propose"] = (f"Sugerir un nombre nuevo para {i18n.place_label(w, key)} para una votación pública. "
+                                  "Explica por qué y pon solo el nombre nuevo en el discurso.", key)
     ballots = [k for k, b in sorted(pending.items())
                if pid != b["proposer"] and pid not in b["yes"] and pid not in b["no"]
                and now < b["deadline"]]
-    # Invite a quarter of the population each turn. Abstaining costs nothing.
     if ballots and position % 4 == elapsed % 4:
         key = ballots[(position // 4 + elapsed) % len(ballots)]
         b = pending[key]
-        description = (f"renaming {b['old']} to {b['new']} "
-                       f"({len(b['yes'])} for, {len(b['no'])} against). "
-                       f"Proposer's reason: “{b['reason'][:120]}”")
-        choices["support"] = ("Support " + description, key)
-        choices["oppose"] = ("Oppose " + description, key)
+        description = (f"la propuesta de renombrar {i18n.place_label(w, b['old'])} a {b['new']} "
+                       f"({len(b['yes'])} a favor, {len(b['no'])} en contra). "
+                       f"Motivo del proponente: «{b['reason'][:120]}»")
+        choices["support"] = ("Apoyar " + description, key)
+        choices["oppose"] = ("Oponerse a " + description, key)
     return choices
 
 
@@ -125,12 +120,10 @@ def _fold(value):
 
 def _invalid(state, people, name, owner):
     if not 2 <= len(name) <= 32 or len(name.split()) > 4:
-        return "Use one to four words totaling 2–32 characters."
+        return "Usa de una a cuatro palabras que sumen entre 2 y 32 caracteres."
     if any(not part or not all(ch.isalpha() for ch in part)
            for part in re.split(r"[- '’]", name)):
-        return "Use letters with spaces, hyphens or apostrophes between them."
-    # Preserve old aliases for citations and the ability to find a person by
-    # the name in a memory. Only the same resident can keep their given name.
+        return "Usa letras con espacios, guiones o apóstrofes entre ellas."
     labels = state["labels"]
     public = [*labels, *labels.values(), *frontier.TOOLS, *state["retired"],
               *(b["new"] for b in state["pending"].values())]
@@ -138,15 +131,15 @@ def _invalid(state, people, name, owner):
     full = _fold(name)
     first = full.split()[0]
     if full in reserved:
-        return "That public name is already used, reserved or pending."
+        return "Ese nombre público ya está en uso, reservado o pendiente."
     if owner and _matcher(frozenset(labels)).search(name):
-        return "A personal name cannot contain a public place or project label."
+        return "Un nombre personal no puede contener el nombre de un lugar o proyecto público."
     for p in people:
         for previous in (p["name"], p["original_name"], *p["former_names"]):
             identity = _fold(previous)
             alias = identity.split()[0]
             if full == identity or (p["id"] != owner and (full == alias or owner and first == alias)):
-                return "That name or given name already belongs to a resident."
+                return "Ese nombre o nombre de pila ya pertenece a un residente."
     return ""
 
 
@@ -168,8 +161,6 @@ def settle(w, people, decisions, bindings, messages, events, audit=None):
     pending, labels = state["pending"], state["labels"]
     _register(w, people)
     by_id = {p["id"]: p for p in people}
-    # The same actors win simultaneous claims under replay, regardless of
-    # model response order or whether an optional ledger was requested.
     for pid in sorted(decisions):
         d = decisions[pid]
         action = d["action"]
@@ -185,42 +176,42 @@ def settle(w, people, decisions, bindings, messages, events, audit=None):
             deadline=tick + VOTING_SHIFTS, yes=[], no=[])
         error = ""
         if not reason:
-            error = "An explanation is required."
+            error = "Se requiere una explicación."
         elif action == "rename" and key != f"person:{pid}":
-            error = "Only a resident can change their own name."
+            error = "Solo un residente puede cambiar su propio nombre."
         elif action == "propose" and (key not in labels or not _eligible(w, key)
                                       or key in pending or len(pending) >= MAX_PENDING):
-            error = "This subject is unavailable for nomination."
+            error = "Este asunto no está disponible para nominación."
         elif not ballot:
             if state["cooldowns"].get(key, 0) > w["tick"]:
-                error = "This name is still in its waiting period."
+                error = "Este nombre sigue en su período de espera."
             elif new and any(_fold(new) == _fold(old) or _fold(new).split()[0] == _fold(old).split()[0]
                              for old in w.get("life", {}).get("retired_names", [])):
-                error = "That name is reserved for a resident in the memorial."
+                error = "Ese nombre está reservado para un residente en el memorial."
             else:
                 error = _invalid(state, people, new, pid if action == "rename" else None)
         elif (key not in pending or not proposal["origin"] < tick <= proposal["deadline"]
               or pid == proposal["proposer"] or pid in proposal["yes"] or pid in proposal["no"]):
-            error = "Only one independent vote per resident is allowed."
+            error = "Solo se permite un voto independiente por residente."
 
         if error:
-            status, detail = "failed", f"Naming action failed. {error}"
+            status, detail = "failed", f"Falló la acción de nombramiento. {error}"
         elif action == "rename":
             p["former_names"].append(old)
             p["name"] = new
             state["cooldowns"][key] = tick + QUIET_SHIFTS
-            status, detail = "accepted", f"{old} chose the name {new}. {reason}"
+            status, detail = "accepted", f"{old} eligió el nombre {new}. {reason}"
             events.append(detail)
         elif action == "propose":
             pending[key] = proposal
             status = "proposed"
-            detail = f"{p['name']} proposed renaming {old} to {new}. {reason}"
+            detail = f"{p['name']} propuso renombrar {i18n.place_label(w, old)} a {new}. {reason}"
             events.append(detail)
         else:
             proposal["yes" if action == "support" else "no"].append(pid)
             status = action
-            side = "for" if action == "support" else "against"
-            detail = f"{p['name']} voted {side} renaming {proposal['old']} to {proposal['new']}."
+            side = "a favor de" if action == "support" else "en contra de"
+            detail = f"{p['name']} votó {side} renombrar {i18n.place_label(w, proposal['old'])} a {proposal['new']}."
         record = _record(state, proposal, pid, tick, status, reason, detail)
         if messages[pid] and not messages[pid][0]:
             messages[pid][0] = detail
@@ -247,11 +238,11 @@ def settle(w, people, decisions, bindings, messages, events, audit=None):
             continue
         state["cooldowns"][key] = tick + (QUIET_SHIFTS if status == "accepted" else 12)
         del pending[key]
-        detail = (f"Proposal to rename {b['old']} to {b['new']} {status} "
-                  f"with {yes} for and {no} against.")
+        outcome = {"accepted": "aceptada", "rejected": "rechazada", "expired": "caducada"}[status]
+        detail = (f"La propuesta de renombrar {i18n.place_label(w, b['old'])} a {b['new']} fue {outcome} "
+                  f"con {yes} a favor y {no} en contra.")
         _record(state, b, b["proposer"], tick, status, b["reason"], detail)
         events.append(detail)
-        # A proposal can be resolved after the resident's final turn.
         if b["proposer"] in messages:
             messages[b["proposer"]].append(detail)
     return state["records"]
