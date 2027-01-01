@@ -13,7 +13,7 @@ MODEL = os.environ.get('EW_MODEL', 'qwen3.5:latest')
 
 
 def pack(value):
-    return zlib.compress(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode(), 4)
+    return zlib.compress(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8', 'replace'), 4)
 
 
 def unpack(blob):

@@ -14,7 +14,7 @@
 ## Estado Actual
 - Localización completa al español (prompts, simulación y UI web) completada y verificada.
 - Motor local configurado en Ollama con `qwen3.5:latest` (respaldado mundo anterior con `lfm3:latest` en `alder-lfm3-day7.sqlite3.bak`).
-- Servidor activo en `http://127.0.0.1:17881/` ejecutando mundo nuevo con `qwen3.5:latest` (`--parallel 2`).
+- Servidor activo en `http://127.0.0.1:17881/` ejecutando el mundo con `qwen3.5:latest` (`--parallel 2`), reanudado desde turno 8 tras corregir `UnicodeEncodeError` por surrogates UTF-16 sueltos.
 
 ## Reglas de Negocio Claves
 - **Claves canónicas intactas:** Acciones (`harvest`, `rest`, `talk`, `tend`, etc.), lugares (`Orchards`, `Woodlands`, etc.), biomas, estaciones, fases, clima, condiciones (`Healthy`, `Critical`, etc.), recursos y estados permanecen en inglés internamente para compatibilidad con `map.js`, `atlas.js`, `style.css` y `naming.py`.

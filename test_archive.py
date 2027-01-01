@@ -177,6 +177,20 @@ class ArchiveTests(unittest.TestCase):
         self.assertTrue(all(r["action"] == "study" for r in history))
         verify.verify(db, start=3)
 
+    def test_lone_surrogate_handling(self):
+        packed = archive.pack({"text": "hola \ud83c mundo"})
+        self.assertEqual(archive.unpack(packed)["text"], "hola \ufffd mundo")
+        p = self.people[0]
+        req = simulate.prepare(self.w, self.people, p, archive.recall(self.db, 1, 1), 0)
+        bad = '{"action":"rest","reason":"Descansar \\ud83c","speech":"","belief":"","motivation":""}'
+        packet = dict(message=dict(role="assistant", content=bad), done=True, done_reason="stop",
+                      prompt_eval_count=10, eval_count=5, model="test")
+        with patch('urllib.request.urlopen', return_value=io.BytesIO((json.dumps(packet) + '\n').encode())):
+            raw, decision, error = simulate.infer(req, 125, SimpleQueue())
+        self.assertIsNone(decision)
+        self.assertIn("surrogate", error)
+        self.assertTrue(archive.pack(raw))
+
 
 if __name__=='__main__':
     unittest.main()

@@ -143,6 +143,8 @@ def infer(payload, aid, updates):
             raise ValueError('Incomplete response')
         if d['action'] not in payload['options'] or not all(isinstance(s, str) for s in d.values()):
             raise ValueError('Invalid decision')
+        if any(0xD800 <= ord(ch) <= 0xDFFF for s in d.values() for ch in s):
+            raise ValueError('Invalid surrogate character')
         d = {k: v.strip() for k, v in d.items()}
         if 'fallback' in fields and d['fallback'] not in fields['fallback']['enum']:
             raise ValueError('Invalid fallback')

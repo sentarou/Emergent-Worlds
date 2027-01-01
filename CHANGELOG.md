@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2027-01-01
+
+### Fixed
+- Evitado `UnicodeEncodeError` por caracteres surrogate UTF-16 sueltos (`\ud83c`) emitidos por el modelo: `archive.pack()` codifica con `utf-8` (`replace`) y `simulate.infer()` rechaza decisiones con surrogates para reintentarlas automáticamente.
+
 ## [0.1.1] - 2027-01-01
 
 ### Changed
