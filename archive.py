@@ -9,7 +9,7 @@ import gifts
 import i18n
 
 DB = Path(os.environ.get('EW_DB',Path(__file__).with_name('alder.sqlite3'))).resolve()
-MODEL = os.environ.get('EW_MODEL', 'lfm3:latest')
+MODEL = os.environ.get('EW_MODEL', 'qwen3.5:latest')
 
 
 def pack(value):

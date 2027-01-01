@@ -180,7 +180,7 @@ function navigation(){
  activeTab=tab==='lands'?'world':tab==='invention'?'progress':tab==='resident'?'people':tab==='turn'?'log':tab
  $('nav').innerHTML=Object.entries(tabs).map(([k,[ic,t]])=>`<a href="#${k}" ${k===activeTab?'aria-current="page"':''}>${icon(ic)}${t}</a>`).join('')
  $('#readonly').innerHTML=icon('eye',16)+'Solo lectura'
- $('footer').innerHTML=`<span>${icon('brain',16)} ${esc(state?.model||'lfm3:latest')} · Inferencia local (Ollama)</span><span><a href="https://github.com/WebWalker3D/Emergent-Worlds" target="_blank" rel="noopener noreferrer">Emergent Worlds por Blaine Bouvier</a></span>`
+ $('footer').innerHTML=`<span>${icon('brain',16)} ${esc(state?.model||'qwen3.5:latest')} · Inferencia local (Ollama)</span><span><a href="https://github.com/WebWalker3D/Emergent-Worlds" target="_blank" rel="noopener noreferrer">Emergent Worlds por Blaine Bouvier</a></span>`
 }
 const conditionTag=p=>p.condition?`<span class="tag condition ${esc(p.condition)}">${esc(conditionEs[p.condition]||p.condition)}</span>`:''
 function census(w){
@@ -482,7 +482,7 @@ function logOptions(pid){
 }
 function logFilters(){
  const [,filter,val]=route()
- return `<div class="title"><h1>Registro de decisiones</h1><span class="muted">${esc(state?.model||'lfm3:latest')} · Inferencia local (Ollama)</span></div>
+ return `<div class="title"><h1>Registro de decisiones</h1><span class="muted">${esc(state?.model||'qwen3.5:latest')} · Inferencia local (Ollama)</span></div>
  <div class="filters"><select id="who" aria-label="Residente" data-tick="${state.world.tick}">${logOptions(filter==='person'?val:null)}</select>
  <select id="status" aria-label="Estado"><option value="">Todos los estados</option>${filterOptions(['running','accepted','failed','interrupted'],filter==='produce'?'accepted':null,statusEs)}</select>
  <select id="action" aria-label="Acción asentada"><option value="">Todas las acciones</option>${Object.keys(actions).filter(a=>!['arrival','birth'].includes(a)).map(a=>`<option value="${a}" ${filter==='produce'&&a==='tend'?'selected':''}>${actions[a]} (asentada)</option>`).join('')}</select>
@@ -741,7 +741,7 @@ function showStream(){
 }
 function livePage(){
  if(!$('#slots')){
-  main.innerHTML=`<div class="title"><h1>Inferencia en vivo</h1><span class="muted">${esc(state?.model||'lfm3:latest')} · Inferencia local (Ollama)</span></div>
+  main.innerHTML=`<div class="title"><h1>Inferencia en vivo</h1><span class="muted">${esc(state?.model||'qwen3.5:latest')} · Inferencia local (Ollama)</span></div>
   <div class="card watch"><div class="row"><b class="gold" id="turnCount"></b><span id="working">Conectando con el flujo en vivo…</span></div><div id="slotBar">${bar(0,turnTotal())}</div></div>
   <div id="slots">${Array.from({length:16},(_,i)=>`<div data-slot="${i}" class="card slot idle">Esperando</div>`).join('')}</div>
   <div class="title"><h2>${icon('book')}Último asentamiento</h2><a href="#chronicle" class="more">Crónica ${icon('arrow',16)}</a></div><div id="settlement"></div><div class="title"><h2>${icon('pulse')}Últimas decisiones</h2><a class="more" href="#log">Registro completo ${icon('arrow',16)}</a></div><section class="card" id="recent"></section>`

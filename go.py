@@ -266,7 +266,7 @@ def main():
     parser.add_argument('--self-test',action='store_true')
     parser.add_argument('--test-model',action='store_true',
                         help='descargar y ejecutar el modelo para una decisión en un mundo temporal')
-    parser.add_argument('--model',default=os.environ.get('EW_MODEL', 'lfm3:latest'),
+    parser.add_argument('--model',default=os.environ.get('EW_MODEL', 'qwen3.5:latest'),
                         help='modelo de Ollama o llama.cpp')
     parser.add_argument('--ollama-url',default=os.environ.get('EW_OLLAMA_URL', 'http://127.0.0.1:11434'),
                         help='URL base de Ollama local')

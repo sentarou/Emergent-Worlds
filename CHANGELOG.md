@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2027-01-01
+
+### Changed
+- Modelo local por defecto cambiado de `lfm3:latest` a `qwen3.5:latest` en `archive.py`, `go.py` y `web/app.js` para decisiones de supervivencia y trabajo más coherentes.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added
