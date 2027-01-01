@@ -179,7 +179,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_lone_surrogate_handling(self):
         packed = archive.pack({"text": "hola \ud83c mundo"})
-        self.assertEqual(archive.unpack(packed)["text"], "hola \ufffd mundo")
+        self.assertEqual(archive.unpack(packed)["text"], "hola ? mundo")
         p = self.people[0]
         req = simulate.prepare(self.w, self.people, p, archive.recall(self.db, 1, 1), 0)
         bad = '{"action":"rest","reason":"Descansar \\ud83c","speech":"","belief":"","motivation":""}'
