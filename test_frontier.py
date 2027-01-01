@@ -104,7 +104,6 @@ class FrontierTests(unittest.TestCase):
 
     def test_survey_found_migration_capacity_and_return(self):
         w, people = self.w, self.people
-        # Deliberate coordinated work, all from actually offered actions.
         d = decisions(people)
         for i in range(1, 21):
             d[i]["action"] = "craft"
@@ -167,7 +166,7 @@ class FrontierTests(unittest.TestCase):
         d = decisions(people)
         d[p["id"]]["action"] = "craft"
         society.resolve(w, people, d)
-        self.assertIn("1 tool charge", frontier.options(w, people, p)["develop"][0])
+        self.assertIn("1 carga de herramienta", frontier.options(w, people, p)["develop"][0])
         expected = 2 + int(p["role"] in {"Mason", "Carpenter"})
         uses = p["tool"]["durability"]
         d[p["id"]]["action"] = "develop"

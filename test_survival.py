@@ -43,13 +43,13 @@ class SurvivalTests(unittest.TestCase):
                                  6:"Ill", 9:"Critical", 15:"Deceased"}[turn])
             if turn == 14:
                 text = simulate.prepare(self.world, self.people, p, [], 0)["messages"][-1]["content"]
-                self.assertIn("health 0, nutrition 0 (Deceased)", text)
-                self.assertIn("permanent death", text)
+                self.assertIn("salud 0, nutrición 0 (Fallecido)", text)
+                self.assertIn("muerte permanente", text)
                 self.assertIn("forage:", text)
-        self.assertIn("died of starvation", effects[1])
+        self.assertIn("murió de inanición", effects[1])
         self.assertEqual(self.world["life"]["deaths"], 3)
         self.assertEqual(self.world["life"]["memorial"], {"1":15,"2":15,"3":15})
-        self.assertIn("last resident", events[-1])
+        self.assertIn("último residente", events[-1])
 
     def test_food_allows_recovery_but_does_not_instantly_cure_illness(self):
         for _ in range(7):
@@ -71,7 +71,7 @@ class SurvivalTests(unittest.TestCase):
         effects, _, _ = self.settle("forage")
         self.assertEqual(self.world["life"]["gathered"], 1)
         self.assertEqual(self.world["life"]["missed"], 2)
-        self.assertEqual(sum("Could not forage" in s for s in effects.values()), 2)
+        self.assertEqual(sum("No se pudo recoger" in s for s in effects.values()), 2)
         winner = min(self.audit, key=lambda pid:self.audit[pid]["rank"])
         self.assertEqual(self.audit[winner]["changes"]["Orchards stocks"], [1,0])
         self.world["stocks"].update(Orchards=0, Harbor=0)
@@ -88,11 +88,11 @@ class SurvivalTests(unittest.TestCase):
         baseline = society._rest(self.world, healthy)
         for p in (sick, resting):
             p.update(health=50,condition="Ill",nutrition=20)
-        self.assertIn("8 food", self.options(healthy)["harvest"])
-        self.assertIn("6 food", self.options(sick)["harvest"])
+        self.assertIn("8 de comida", self.options(healthy)["harvest"])
+        self.assertIn("6 de comida", self.options(sick)["harvest"])
         e, _, _ = self.settle(changes={1:"harvest",2:"harvest"})
-        self.assertIn("Collected 8", e[1])
-        self.assertIn("Collected 6", e[2])
+        self.assertIn("Recogió 8", e[1])
+        self.assertIn("Recogió 6", e[2])
         self.assertEqual(resting["energy"], 40 + baseline - 16)
 
     def test_voluntary_parenthood_and_bed_race(self):
@@ -139,7 +139,7 @@ class SurvivalTests(unittest.TestCase):
         effects, _, _ = self.settle()
         self.assertEqual(parent["cause"], "old age")
         self.assertEqual(child["coins"], coins)
-        self.assertIn("inherited", effects[child["id"]])
+        self.assertIn("heredó", effects[child["id"]])
         self.people = [p for p in self.people if not p["died"]]
         child["age"] = 6
         self.assertIn("learn", self.options(child))

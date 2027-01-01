@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Alderfall · Private grants</title>
+<title>Alderfall · Concesiones privadas</title>
 <script>
 (() => {
   const incoming = new URLSearchParams(location.hash.slice(1)).get('key');
@@ -153,68 +153,68 @@ dialog button{padding:12px 17px}
       <span id="name">Alderfall</span>
     </div>
     <div class="row">
-      <div class="badge"><span data-icon="lock"></span> Owner only</div>
-      <button id="lock" class="link" hidden>Lock</button>
+      <div class="badge"><span data-icon="lock"></span> Solo propietario</div>
+      <button id="lock" class="link" hidden>Bloquear</button>
     </div>
   </div>
 </header>
 <main class="shell">
   <section class="card" id="locked">
     <span data-icon="lock" class="gold"></span>
-    <h1>Private grants</h1>
-    <p id="access">Checking access…</p>
-    <button id="reconnect" hidden>Try again</button>
+    <h1>Concesiones privadas</h1>
+    <p id="access">Comprobando acceso…</p>
+    <button id="reconnect" hidden>Reintentar</button>
   </section>
   <div id="console" hidden>
     <div class="row spread">
-      <h1>Resource grants</h1>
-      <div id="connection" role="status">Connecting</div>
+      <h1>Concesiones de recursos</h1>
+      <div id="connection" role="status">Conectando</div>
     </div>
     <p id="date"></p>
     <p id="notice" role="status"></p>
     <div class="layout">
       <section class="card">
-        <div class="heading"><h2><span data-icon="gift"></span>New grant</h2></div>
+        <div class="heading"><h2><span data-icon="gift"></span>Nueva concesión</h2></div>
         <form class="pad" id="grant" autocomplete="off">
           <fieldset disabled>
-            <div id="recipient" class="caption">Recipient</div>
+            <div id="recipient" class="caption">Destinatario</div>
             <div class="tabs" role="group" aria-labelledby="recipient">
-              <button type="button" data-scope="shared" aria-pressed="true">Settlement</button>
-              <button type="button" data-scope="personal" aria-pressed="false">Resident</button>
+              <button type="button" data-scope="shared" aria-pressed="true">Asentamiento</button>
+              <button type="button" data-scope="personal" aria-pressed="false">Residente</button>
             </div>
             <div id="choose" hidden>
-              <label for="person">Living resident</label>
+              <label for="person">Residente vivo</label>
               <select id="person"></select>
             </div>
             <div class="inputs">
-              <div><label for="resource">Resource</label><select id="resource" required></select></div>
-              <div><label for="amount">Amount</label>
-                <input id="amount" inputmode="numeric" type="number" min="1" max="1000" step="1" placeholder="1–1,000" required></div>
+              <div><label for="resource">Recurso</label><select id="resource" required></select></div>
+              <div><label for="amount">Cantidad</label>
+                <input id="amount" inputmode="numeric" type="number" min="1" max="1000" step="1" placeholder="1–1.000" required></div>
             </div>
-            <div class="presets" aria-label="Suggested amounts">
+            <div class="presets" aria-label="Cantidades sugeridas">
               <button type="button" data-value="1">1</button><button type="button" data-value="10">10</button>
               <button type="button" data-value="50">50</button><button type="button" data-value="100">100</button>
             </div>
-            <p class="hint">Grants arrive after the next turn settles. Any amount above storage capacity is discarded. If the recipient dies before delivery, the grant stays unapplied.</p>
-            <button class="primary" type="submit">Review grant <span data-icon="next"></span></button>
+            <p class="hint">Las concesiones llegan después de que se asiente el siguiente turno. Cualquier cantidad que supere la capacidad de almacenamiento se descarta. Si el destinatario muere antes de la entrega, la concesión queda sin aplicar.</p>
+            <button class="primary" type="submit">Revisar concesión <span data-icon="next"></span></button>
           </fieldset>
-          <button class="primary" id="resume" type="button" hidden>Check interrupted grant</button>
+          <button class="primary" id="resume" type="button" hidden>Comprobar concesión interrumpida</button>
         </form>
       </section>
       <section class="card">
-        <div class="heading row spread"><h2><span data-icon="box"></span><span id="inventory">Shared stores</span></h2><small>Choose a resource</small></div>
+        <div class="heading row spread"><h2><span data-icon="box"></span><span id="inventory">Almacenes compartidos</span></h2><small>Elige un recurso</small></div>
         <div id="stores"></div>
         <div id="ownerInfo" hidden></div>
       </section>
     </div>
     <section class="card" id="ledger">
       <div class="heading row spread">
-        <h2><span data-icon="history"></span>Grant history</h2>
-        <div class="tabs" role="group" aria-label="Filter grants">
-          <button data-filter="all" aria-pressed="true">All</button>
-          <button data-filter="pending" aria-pressed="false">Pending</button>
-          <button data-filter="applied" aria-pressed="false">Applied</button>
-          <button data-filter="unapplied" aria-pressed="false">Unapplied</button>
+        <h2><span data-icon="history"></span>Historial de concesiones</h2>
+        <div class="tabs" role="group" aria-label="Filtrar concesiones">
+          <button data-filter="all" aria-pressed="true">Todas</button>
+          <button data-filter="pending" aria-pressed="false">Pendientes</button>
+          <button data-filter="applied" aria-pressed="false">Aplicadas</button>
+          <button data-filter="unapplied" aria-pressed="false">Sin aplicar</button>
         </div>
       </div>
       <div id="history"></div>
@@ -222,25 +222,25 @@ dialog button{padding:12px 17px}
   </div>
 </main>
 <footer class="shell">
-  <a href="https://github.com/WebWalker3D/Emergent-Worlds" rel="noreferrer noopener" referrerpolicy="no-referrer" target="_blank">Emergent Worlds by Blaine Bouvier</a>
+  <a href="https://github.com/WebWalker3D/Emergent-Worlds" rel="noreferrer noopener" referrerpolicy="no-referrer" target="_blank">Emergent Worlds por Blaine Bouvier</a>
 </footer>
 <dialog aria-labelledby="review">
-  <h2 id="review">Review grant</h2>
+  <h2 id="review">Revisar concesión</h2>
   <dl>
-    <div><dt>Recipient</dt><dd id="to"></dd></div>
-    <div><dt>Grant</dt><dd class="gold" id="quantity"></dd></div>
-    <div><dt>Current balance</dt><dd id="balance"></dd></div>
+    <div><dt>Destinatario</dt><dd id="to"></dd></div>
+    <div><dt>Concesión</dt><dd class="gold" id="quantity"></dd></div>
+    <div><dt>Saldo actual</dt><dd id="balance"></dd></div>
   </dl>
-  <p class="soft" id="terms">This queues a one-time grant. Storage limits apply when the turn settles.</p>
+  <p class="soft" id="terms">Esto encola una concesión única. Los límites de almacenamiento se aplican cuando se asienta el turno.</p>
   <p class="error" id="messages" role="alert"></p>
-  <div class="row"><button id="cancel" autofocus>Cancel</button><button class="primary" id="confirm">Confirm grant</button></div>
+  <div class="row"><button id="cancel" autofocus>Cancelar</button><button class="primary" id="confirm">Confirmar concesión</button></div>
 </dialog>
 <script>
 (() => {
   'use strict';
   const $ = selector => document.querySelector(selector);
   const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
-  const number = n => n.toLocaleString('en-US');
+  const number = n => n.toLocaleString('es-ES');
   const text = (selector, value) => { $(selector).textContent = value; };
   const make = (tag, value, style) => {
     const el = document.createElement(tag);
@@ -248,6 +248,12 @@ dialog button{padding:12px 17px}
     if (value != null) el.textContent = value;
     return el;
   };
+  const seasonEs = {Spring:'Primavera',Summer:'Verano',Autumn:'Otoño',Winter:'Invierno'};
+  const phaseEs = {Morning:'Mañana',Afternoon:'Tarde',Evening:'Atardecer',Night:'Noche'};
+  const roleEs = {Grower:'Agricultor',Beekeeper:'Apicultor',Fisher:'Pescador',Sailor:'Marinero',Forester:'Silvicultor',Carpenter:'Carpintero',Miner:'Minero',Mason:'Albañil',Merchant:'Comerciante',Weaver:'Tejedor',Healer:'Sanador',Teacher:'Maestro',Child:'Menor'};
+  const placeEs = {Orchards:'Huertos',Woodlands:'Bosques',Quarry:'Cantera',Market:'Mercado',Commons:'Plaza',Harbor:'Puerto',Orbit:'Órbita'};
+  const resourceEs = {Food:'Comida',Timber:'Madera',Stone:'Piedra',Metal:'Metal',Power:'Electricidad',Parts:'Piezas',Energy:'Energía',food:'Comida',wood:'Madera',stone:'Piedra',metal:'Metal',power:'Electricidad',parts:'Piezas',energy:'Energía'};
+  const filterEs = {all:'',pending:'pendientes',applied:'aplicadas',unapplied:'sin aplicar'};
   const icons = {
     lock:'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
     gift:'M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 9 4-1 9 4l3 4c11 1 8-9 3-4z',
@@ -283,7 +289,7 @@ dialog button{padding:12px 17px}
     token = sessionStorage.getItem(keyName);
     pending = JSON.parse(sessionStorage.getItem(pendingName) || 'null');
   } catch {
-    text('#access','Allow session storage, then open the private Gifts.html shortcut.');
+    text('#access','Permite el almacenamiento de sesión y luego abre el acceso directo privado de Regalos.html.');
     return;
   }
   function lock() {
@@ -293,7 +299,7 @@ dialog button{padding:12px 17px}
   }
   $('#lock').onclick = lock;
   if (!token) {
-    text('#access','Open the current Gifts.html shortcut on this computer to access the owner controls.');
+    text('#access','Abre el acceso directo actual de Regalos.html en este equipo para acceder a los controles del propietario.');
     return;
   }
   $('#lock').hidden = false;
@@ -316,8 +322,11 @@ dialog button{padding:12px 17px}
   }
 
   const person = pid => state.people.find(p=>p.id===pid);
-  const recipient = pid => pid==null?'Shared stores':(person(pid)?.name||'Resident')+' · #'+pid;
-  const label = (pid,k) => (pid==null?state.resources:state.personal)[k] || k;
+  const recipient = pid => pid==null?'Almacenes compartidos':(person(pid)?.name||'Residente')+' · #'+pid;
+  const label = (pid,k) => {
+    const raw = (pid==null?state.resources:state.personal)[k] || k;
+    return resourceEs[raw] || raw;
+  };
   const pid = () => shared ? null : Number($('#person').value);
   function balance(id,k) {
     const w = state.world;
@@ -341,7 +350,7 @@ dialog button{padding:12px 17px}
   function showStores() {
     const id=pid();
     const inventory=shared?state.resources:state.personal;
-    text('#inventory',shared?'Shared stores':'Resident inventory');
+    text('#inventory',shared?'Almacenes compartidos':'Inventario del residente');
     const colors={food:'#edbb6c',wood:'#8dd6a0',stone:'#bbbfed',metal:'#dca782',power:'#ffda78',parts:'#92beeb',energy:'#86d5ba'};
     const presets=shared?[1,10,50,100]:$('#resource').value==='food'?[1,2,5,7]:[5,10,25,50];
     each('[data-value]',(el,i)=>{el.dataset.value=presets[i];el.textContent=presets[i];});
@@ -353,7 +362,7 @@ dialog button{padding:12px 17px}
       el.setAttribute('aria-pressed',k===$('#resource').value);
       const title=make('span',null,'row'), symbol=icon(k);
       symbol.style.color=colors[k];
-      title.append(symbol,name);
+      title.append(symbol,resourceEs[name]||name);
       const amount=make('div',null,'amount');
       amount.append(make('strong',number(value)),make('small','/ '+number(cap)));
       const bar=make('div',null,'bar'), fill=make('div');
@@ -373,8 +382,11 @@ dialog button{padding:12px 17px}
     $('#ownerInfo').hidden=shared;
     if (!shared) {
       const p=person(id);
-      const town=state.world.names?.labels?.[p.town] || p.town;
-      $('#ownerInfo').replaceChildren(make('b',recipient(id)),make('div',[p.role,p.place,town].filter(Boolean).join(' · ')));
+      const rawTown=state.world.names?.labels?.[p.town];
+      const townName=rawTown&&rawTown!==p.town?rawTown:(placeEs[p.town]||p.town);
+      const role=roleEs[p.role]||p.role;
+      const place=placeEs[p.place]||p.place;
+      $('#ownerInfo').replaceChildren(make('b',recipient(id)),make('div',[role,place,townName].filter(Boolean).join(' · ')));
     }
     enableControls();
   }
@@ -385,7 +397,7 @@ dialog button{padding:12px 17px}
     $('#person').disabled=shared;
     $('#amount').value='';
     const inventory=shared?state.resources:state.personal;
-    $('#resource').replaceChildren(...Object.entries(inventory).map(([code,name])=>new Option(name,code)));
+    $('#resource').replaceChildren(...Object.entries(inventory).map(([code,name])=>new Option(resourceEs[name]||name,code)));
     showStores();
   }
   each('[data-scope]',b=>b.onclick=()=>scope(b.dataset.scope));
@@ -394,33 +406,33 @@ dialog button{padding:12px 17px}
   $('#resource').onchange=showStores;
 
   function showReceipt(g) {
-    const result=g.status==='unapplied'?g.detail:g.status==='pending'?'Queued for the next settlement.':
-      number(g.applied)+' added on turn '+number(g.tick)+(g.overflow?' · '+number(g.overflow)+' discarded.':'.');
-    message('Grant #'+g.id+' · '+number(g.amount)+' '+label(g.pid,g.resource)+' for '+recipient(g.pid)+' · '+result,g.status==='unapplied');
+    const result=g.status==='unapplied'?g.detail:g.status==='pending'?'En cola para el próximo asentamiento.':
+      number(g.applied)+' añadido en el turno '+number(g.tick)+(g.overflow?' · '+number(g.overflow)+' descartado.':'.');
+    message('Concesión n.º '+g.id+' · '+number(g.amount)+' '+label(g.pid,g.resource)+' para '+recipient(g.pid)+' · '+result,g.status==='unapplied');
   }
   function updateHistory() {
     const count=state.gifts.filter(g=>g.status==='pending').length;
-    text('[data-filter=pending]','Pending'+(count?' · '+count:''));
+    text('[data-filter=pending]','Pendientes'+(count?' · '+count:''));
     each('[data-filter]',b=>b.setAttribute('aria-pressed',b.dataset.filter===filter));
     const rows=state.gifts.filter(g=>filter==='all'||g.status===filter).map(g=>{
       const waiting=g.status==='pending', missed=g.status==='unapplied';
       const el=make('div',null,'entry');
       const quantity=make('div');
       quantity.append(make('b',(missed?'':'+')+number(g.amount)+' '+label(g.pid,g.resource)),
-        make('small','#'+g.id+(g.source==='gods'?' · From the gods':'')+' · Requested after turn '+number(g.requested_tick)));
+        make('small','#'+g.id+(g.source==='gods'?' · De los dioses':'')+' · Solicitada tras el turno '+number(g.requested_tick)));
       const detail=make('div',null,'outcome');
-      if(waiting) detail.append(make('small','Queued for the next settlement'));
-      else if(missed) detail.append(make('small','Turn '+number(g.tick)+' · '+g.detail));
+      if(waiting) detail.append(make('small','En cola para el próximo asentamiento'));
+      else if(missed) detail.append(make('small','Turno '+number(g.tick)+' · '+g.detail));
       else {
         detail.append(make('b',number(g.before)+' → '+number(g.after)),
-          make('small','Turn '+number(g.tick)+' · '+number(g.applied)+' added'+
-            (g.overflow?' · '+number(g.overflow)+' discarded':'')));
+          make('small','Turno '+number(g.tick)+' · '+number(g.applied)+' añadido'+
+            (g.overflow?' · '+number(g.overflow)+' descartado':'')));
       }
       el.append(quantity,make('div',recipient(g.pid),'recipient'),detail,
-        make('span',waiting?'Pending':missed?'Unapplied':'Applied','status '+g.status));
+        make('span',waiting?'Pendiente':missed?'Sin aplicar':'Aplicada','status '+g.status));
       return el;
     });
-    if (!rows.length) rows.push(make('p',filter==='all'?'No grants yet. Confirm a grant to see its status here.':'No '+filter+' grants.','empty'));
+    if (!rows.length) rows.push(make('p',filter==='all'?'Aún no hay concesiones. Confirma una concesión para ver su estado aquí.':'No hay concesiones '+filterEs[filter]+'.','empty'));
     $('#history').replaceChildren(...rows);
   }
   each('[data-filter]',b=>b.onclick=()=>{filter=b.dataset.filter;updateHistory();});
@@ -438,8 +450,8 @@ dialog button{padding:12px 17px}
       online=true;
       const w=state.world;
       text('#name',w.names?.labels?.Alderfall||'Alderfall');
-      text('#date','Day '+number(w.day)+' · '+w.season+' · '+w.phase+' · Turn '+number(w.tick)+' settled');
-      text('#connection','Connected');
+      text('#date','Día '+number(w.day)+' · '+(seasonEs[w.season]||w.season)+' · '+(phaseEs[w.phase]||w.phase)+' · Turno '+number(w.tick)+' asentado');
+      text('#connection','Conectado');
       $('#connection').className='live';
       const order=[...state.people].sort((a,b)=>a.name.localeCompare(b.name));
       const list=JSON.stringify(order.map(p=>[p.id,p.name]));
@@ -459,16 +471,16 @@ dialog button{padding:12px 17px}
       if(receipt) showReceipt(receipt);
       if(lostRecipient&&!pending) {
         if(modal.open) modal.close();
-        if(!receipt) message('The selected resident has died. Choose another recipient.',true);
+        if(!receipt) message('El residente seleccionado ha fallecido. Elige otro destinatario.',true);
       }
-      if(pending) message('A previous grant has no receipt yet. Check it before making another grant.',true);
+      if(pending) message('Una concesión anterior aún no tiene recibo. Compruébala antes de hacer otra concesión.',true);
     } catch {
       if (revision!==current) return;
       online=false;
       enableControls();
-      text('#connection','Reconnecting…');
+      text('#connection','Reconectando…');
       $('#connection').className='error';
-      text('#access','The simulation is unavailable. Retrying shortly.');
+      text('#access','La simulación no está disponible. Reintentando en breve.');
       $('#reconnect').hidden=false;
     } finally { loading=false; }
   }
@@ -477,16 +489,16 @@ dialog button{padding:12px 17px}
   function review(payload) {
     draft=payload;
     const [value,cap]=balance(draft.pid,draft.resource);
-    text('#review',pending?'Check interrupted grant':'Review grant');
+    text('#review',pending?'Comprobar concesión interrumpida':'Revisar concesión');
     text('#to',recipient(draft.pid));
     text('#quantity','+'+number(draft.amount)+' '+label(draft.pid,draft.resource));
     const unavailable=draft.pid!=null&&!person(draft.pid);
-    text('#balance',unavailable?'No longer living':number(value)+' / '+number(cap));
-    text('#terms',pending?'Retrying sends the same request. If the original arrived, you’ll get its receipt without adding a second grant.':
-      'This queues one grant for the next turn boundary. Any excess will be discarded. The result appears in the world history.');
+    text('#balance',unavailable?'Ya no vive':number(value)+' / '+number(cap));
+    text('#terms',pending?'Reintentar envía la misma solicitud. Si la original llegó, recibirás su recibo sin añadir una segunda concesión.':
+      'Esto encola una concesión para el próximo límite de turno. Cualquier exceso se descartará. El resultado aparece en el historial del mundo.');
     const over=Math.max(0,value+draft.amount-cap);
-    text('#messages',over&&!unavailable?'At the current balance, '+number(over)+' would exceed capacity. Balances can change before delivery.':'');
-    text('#confirm',pending?'Retry same grant':'Confirm grant');
+    text('#messages',over&&!unavailable?'Con el saldo actual, '+number(over)+' superaría la capacidad. Los saldos pueden cambiar antes de la entrega.':'');
+    text('#confirm',pending?'Reintentar misma concesión':'Confirmar concesión');
     modal.showModal();
   }
   $('#grant').onsubmit=e=>{
@@ -499,12 +511,10 @@ dialog button{padding:12px 17px}
   $('#cancel').onclick=()=>modal.close();
   $('#confirm').onclick=async()=>{
     if (!online || sending || !modal.open) return;
-    // Save the exact request before dispatch. A timeout or tab reload must
-    // never create a second grant when the first receipt was lost.
     try {
       sessionStorage.setItem(pendingName,JSON.stringify(draft));
     } catch {
-      text('#messages','Session storage is unavailable. Nothing was sent.');
+      text('#messages','El almacenamiento de sesión no está disponible. No se envió nada.');
       return;
     }
     ++revision;
@@ -512,7 +522,7 @@ dialog button{padding:12px 17px}
     sending=true;
     pending=draft;
     enableControls();
-    text('#confirm','Submitting…');
+    text('#confirm','Enviando…');
     try {
       const {ok,code,data}=await api('/api/gifts',draft);
       if (!ok&&code!==400) throw new Error();
@@ -528,11 +538,11 @@ dialog button{padding:12px 17px}
         updateHistory();
         lastGrant=g.id;
         showReceipt(g);
-      } else message(data.error||'Check the recipient, resource and amount.',true);
+      } else message(data.error||'Comprueba el destinatario, el recurso y la cantidad.',true);
     } catch {
-      text('#messages','Receipt unavailable. Retry the same grant to check whether it arrived.');
-      text('#confirm','Retry same grant');
-      text('#terms','You can safely retry this request without adding another grant.');
+      text('#messages','Recibo no disponible. Reintenta la misma concesión para comprobar si llegó.');
+      text('#confirm','Reintentar misma concesión');
+      text('#terms','Puedes reintentar esta solicitud sin riesgo de añadir otra concesión.');
     } finally {
       sending=false;
       enableControls();

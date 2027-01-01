@@ -22,8 +22,6 @@ def _decisions(db, tick, people):
 
 
 def _verify_frames(db, tick, people, decisions, attempts, effects, links, strict):
-    # A birth has a state and memory but no call. A final decision and its
-    # outcome still belong to a resident who died during settlement.
     frames = {r['pid']: r for r in db.execute("SELECT * FROM frames WHERE tick=?", (tick,))}
     if set(frames) != {p['id'] for p in people}:
         raise ValueError(f'Turn {tick} frame IDs differ from the settled population')
@@ -37,10 +35,9 @@ def _verify_frames(db, tick, people, decisions, attempts, effects, links, strict
         else:
             d = decisions[pid]
             action = d['action']
-            memory = f"{action}: {row['effect']} Goal at the time: {d['reason']}"
+            memory = f"{action}: {row['effect']} Objetivo en ese momento: {d['reason']}"
         if (row['attempt'], row['action'], row['memory']) != (attempts.get(pid), action, memory):
             raise ValueError(f'Turn {tick} decision or memory mismatch for resident {pid}')
-        # Early legacy archives omitted some routine meal and work messages.
         if strict and row['effect'] != effects[pid]:
             raise ValueError(f'Turn {tick} effect mismatch for resident {pid}')
         related = [link for link in links if pid in (link['actor'], link['target'])]

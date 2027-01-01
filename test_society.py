@@ -91,7 +91,7 @@ class SocietyTests(unittest.TestCase):
         self.assertEqual(len(links), len(peers))
         self.assertEqual(seller["coins"], original + 1)
         self.assertEqual(seller["food"], 0)
-        self.assertEqual(effects[seller["id"]].count("bought"), 1)
+        self.assertEqual(effects[seller["id"]].count("compró"), 1)
         self.assertEqual(total_coins(self.world, self.people), coins)
 
     def test_scarce_construction_supplies_and_project_unlocks(self):
@@ -103,12 +103,12 @@ class SocietyTests(unittest.TestCase):
         effects, events, _ = self.settle()
         self.assertEqual((self.world["wood"], self.world["stone"]), (0, 0))
         self.assertEqual(sum(pr["level"] for pr in self.world["projects"].values()), 1)
-        self.assertEqual(sum("finished" in e for e in events), 1)
-        self.assertEqual(sum("Could not build" in e for e in effects.values()), 99)
+        self.assertEqual(sum("terminó" in e for e in events), 1)
+        self.assertEqual(sum("No se pudo construir" in e for e in effects.values()), 99)
         self.assertNotIn("build", self.choices(self.people[0]))
 
     def test_ballots_are_once_per_day_and_reset_after_election(self):
-        voter = next(p for p in self.people if "Private stores" in self.choices(p)["vote"])
+        voter = next(p for p in self.people if "Reservas privadas" in self.choices(p)["vote"])
         self.turn[voter["id"]] = dict(action="vote")
         self.settle()
         self.assertEqual(self.world["votes"]["Private stores"], 1)
@@ -129,14 +129,13 @@ class SocietyTests(unittest.TestCase):
         for pid in self.turn:
             self.turn[pid] = dict(action="talk")
         effects, events, _ = self.settle()
-        self.assertTrue(any("100 residents missed" in event for event in events))
+        self.assertTrue(any("100 residentes se quedaron sin comida" in event for event in events))
         for p in self.people:
             self.assertEqual((p["food"], p["energy"]), (0, 12))
-            self.assertIn("Lost 4 energy", effects[p["id"]])
-            self.assertIn("Recovered 12 energy overnight", effects[p["id"]])
+            self.assertIn("Perdió 4 de energía", effects[p["id"]])
+            self.assertIn("Recuperó 12 de energía durante la noche", effects[p["id"]])
 
     def test_full_year_invariants(self):
-        # Random legal actions stress contested resources and social transfers.
         rng = random.Random(4)
         w, people = self.world, self.people
         coins = total_coins(w, people)

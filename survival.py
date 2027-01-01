@@ -5,7 +5,9 @@ The first boundary enables these rules prospectively for an existing world.
 """
 import random
 
-YEAR = 112                      # four turns per day, four seven-day seasons
+import i18n
+
+YEAR = 112
 TARGET = 100
 ACTIONS = {"forage", "call", "learn", "raise"}
 
@@ -14,7 +16,6 @@ def _person(p, born=0, parent=None):
     p.update(born=born, generation=parent["generation"] + 1 if parent else 1,
              parent=parent["id"] if parent else None, children=[], died=None, cause=None,
              health=100, nutrition=100, hunger=0, condition="Healthy", last_meal=None)
-    # Spread founder birthdays across the year. Children age on their birth date.
     p["birthday"] = born % YEAR if born else (p["id"] * 73) % YEAR
     p["lifespan"] = random.Random(92761 + p["id"]).randint(84, 100)
 
@@ -28,7 +29,7 @@ def begin(w, people, events):
                      gathered=0, memorial={}, retired_names=[])
     for p in people:
         _person(p)
-    events.append("Health, nutrition, aging and families are now tracked. Earlier missed meals carry no retroactive penalties.")
+    events.append("Ahora se registran la salud, la nutrición, el envejecimiento y las familias. Las comidas perdidas antes no conllevan penalizaciones retroactivas.")
 
 
 def condition(health, nutrition, hunger):
@@ -65,39 +66,42 @@ def meal(p, source, messages):
     p["last_meal"] = source
     health, nutrition, hunger, status = forecast(p, source is not None)
     p.update(health=health, nutrition=nutrition, hunger=hunger, condition=status)
-    summary = f"Nutrition {old_nutrition}→{nutrition}, health {old_health}→{health}."
+    summary = f"Nutrición {old_nutrition}→{nutrition}, salud {old_health}→{health}."
     if hunger:
-        summary += f" {hunger} consecutive missed meal{'s' if hunger != 1 else ''}."
+        if hunger == 1:
+            summary += " 1 comida perdida seguida."
+        else:
+            summary += f" {hunger} comidas perdidas seguidas."
     if prior != status or hunger or health != old_health or old_nutrition != nutrition:
-        messages[p["id"]].append(f"{summary} {status}.")
+        messages[p["id"]].append(f"{summary} {i18n.label(status)}.")
 
 
 def context(w, people, p):
     health, nutrition, _, status = forecast(p, False)
     after_food = forecast(p, True)
     penalty = impairment(p)
-    detail = (f"Body: {p['condition']}, health {p['health']}/100, nutrition {p['nutrition']}/100, "
-              f"consecutive meals missed {p['hunger']}. Each shift one ration from your own food, "
-              f"then pantry if available ({w['food']} for {len(people)} people). "
-              f"If fed: health {after_food[0]}, nutrition {after_food[1]}. "
-              f"If unfed: lose up to 12 energy, health {health}, nutrition {nutrition} ({status}). "
-              "Hunger continues at zero energy. Zero health means permanent death. "
-              "Talk and meetings change bonds only. A promise does not deliver food. "
-              "Harvest and fishing need 15 energy.")
+    detail = (f"Cuerpo: {i18n.label(p['condition'])}, salud {p['health']}/100, nutrición {p['nutrition']}/100, "
+              f"comidas seguidas perdidas {p['hunger']}. Cada turno una ración de tu propia comida, "
+              f"luego de la despensa si hay ({w['food']} para {len(people)} personas). "
+              f"Si come: salud {after_food[0]}, nutrición {after_food[1]}. "
+              f"Si no come: pierde hasta 12 de energía, salud {health}, nutrición {nutrition} ({i18n.label(status)}). "
+              "El hambre continúa con cero de energía. Cero de salud significa muerte permanente. "
+              "Hablar y reunirse solo cambia los vínculos. Una promesa no entrega comida. "
+              "Cosechar y pescar requieren 15 de energía.")
     if penalty:
-        detail += f" Ill health reduces gathering by {penalty} and rest by {8*penalty} energy."
+        detail += f" La mala salud reduce la recolección en {penalty} y el descanso en {8*penalty} de energía."
     if p["parent"] or p["children"]:
         family = {q["id"]:q for q in people}
         if p["parent"]:
             parent = family.get(p["parent"])
-            detail += f" Parent: {parent['name'] if parent else 'deceased'}."
+            detail += f" Madre o padre: {parent['name'] if parent else 'fallecido'}."
         if p["children"]:
             living = [family[pid] for pid in p["children"] if pid in family]
-            detail += " Living children: " + (", ".join(
-                f"{q['name']} age {q['age']} food {q['food']} ({q['condition']})"
-                for q in living[:4]) or "none") + "."
+            detail += " Hijos vivos: " + (", ".join(
+                f"{q['name']} edad {q['age']} comida {q['food']} ({i18n.label(q['condition'])})"
+                for q in living[:4]) or "ninguno") + "."
     if "aid" in w["life"] and w["tick"] == w["life"]["since"]:
-        detail += " " + w["life"]["aid"] + " Already delivered, included in existing balances."
+        detail += " " + w["life"]["aid"] + " Ya entregado, incluido en los saldos actuales."
     return detail
 
 
@@ -121,20 +125,20 @@ def choices(w, people, p, options):
         adults = [q for q in people if q["age"] >= 18 and q.get("town") == p.get("town")]
         if adults:
             adult = min(adults, key=lambda q: (q["id"] != p["parent"], q["place"] != p["place"], q["id"]))
-            options["call"] = (f"Ask {adult['name']} for care. They may share on a later turn", adult["id"])
+            options["call"] = (f"Pedir cuidados a {adult['name']}. Podría compartir en un turno posterior", adult["id"])
         if age >= 6:
-            options["learn"] = (f"Practice {p['vocation'].lower()} skills and gain experience", None)
+            options["learn"] = (f"Practicar habilidades de {i18n.label(p['vocation']).lower()} y ganar experiencia", None)
     elif (p["health"] >= 75 and p["nutrition"] >= 76 and p["energy"] >= 15
           and _supplied(w, p) and _vacancy(w, people, p)
           and w["tick"] >= p.get("next_family", 0)):
-        options["raise"] = ("Welcome and raise a newborn. One vacant bed, 15 energy and 2 rations "
-                            "from your spare food or the pantry. The child will need meals every turn", None)
+        options["raise"] = ("Acoger y criar a un recién nacido. Una cama libre, 15 de energía y 2 raciones "
+                            "de tu comida sobrante o de la despensa. El bebé necesitará comida cada turno", None)
     if age >= 6 and not p["food"] and p.get("town") != "Orbit":
         sites = [k for k in ("Orchards", "Harbor") if w["stocks"][k]]
         if sites:
             site = max(sites, key=lambda k:w["stocks"][k])
-            options["forage"] = (f"Gather 1 personal ration at {site} if stocks last. "
-                                 "Costs this shift, no energy needed", site)
+            options["forage"] = (f"Recoger 1 ración personal en {i18n.label(site)} si quedan existencias. "
+                                 "Ocupa este turno, sin energía", site)
     return options
 
 
@@ -161,9 +165,8 @@ def _new_name(w, people, parent, pid):
 
 def _birth(w, people, p, babies, events, messages, links):
     from society import ROLES, TRAITS
-    # Previously reserved beds count against both the town and population limits.
     if not _vacancy(w, people + babies, p) or not _supplied(w, p):
-        return "Could not welcome a child. No spare bed or rations remained. Nothing spent."
+        return "No se pudo acoger a un niño. No quedaban camas ni raciones disponibles. No se gastó nada."
     life = w["life"]
     pid = life["next_id"]
     life["next_id"] += 1
@@ -173,7 +176,7 @@ def _birth(w, people, p, babies, events, messages, links):
     child = dict(id=pid, name=name, original_name=name, former_names=[], role="Child",
                  trait=rng.choice(TRAITS), age=0, place=p["place"], town=p.get("town", "Alderfall"),
                  energy=75, food=2, coins=0, tool=None, expertise=[0, 0, 0],
-                 belief=p["belief"], motivation=f"Learn from {p['name']} and find my own way",
+                 belief=p["belief"], motivation=f"Aprender de {p['name']} y encontrar mi propio camino",
                  relationships={str(p["id"]):50}, vocation=rng.choice([p["role"], rng.choice(list(ROLES))]))
     _person(child, born=tick, parent=p)
     babies.append(child)
@@ -184,35 +187,35 @@ def _birth(w, people, p, babies, events, messages, links):
     source = p if p["food"] >= 3 else w
     source["food"] -= 2
     life["births"] += 1
-    detail = (f"{name} was born in {p.get('town','Alderfall')} to {p['name']} "
-              f"(generation {child['generation']}).")
-    messages[pid] = [detail, f"Received two rations and learned a first belief from {p['name']}."]
+    detail = (f"{name} nació en {i18n.place_label(w, p.get('town','Alderfall'))} de {p['name']} "
+              f"(generación {child['generation']}).")
+    messages[pid] = [detail, f"Recibió dos raciones y aprendió una primera creencia de {p['name']}."]
     events.append(detail)
     links.append(dict(actor=p["id"], target=pid, detail=detail))
-    return detail + " Spent 15 energy and transferred 2 " + ("personal" if source is p else "public") + " rations."
+    return detail + " Gastó 15 de energía y transfirió 2 raciones " + ("personales" if source is p else "públicas") + "."
 
 
 def act(w, people, p, action, target, babies, events, messages, links):
     if action == "forage":
         if not w["stocks"][target]:
-            return f"Could not forage. Others had exhausted {target}."
+            return f"No se pudo recoger. Otros agotaron {i18n.label(target)}."
         w["stocks"][target] -= 1
         p["place"] = target
         p["food"] += 1
         w["life"]["gathered"] += 1
-        return f"Foraged 1 personal ration at {target}. Spent the shift and no energy."
+        return f"Recogió 1 ración personal en {i18n.label(target)}. Ocupó el turno y no gastó energía."
     if action == "call":
         adult = next(q for q in people if q["id"] == target)
         if p.get("town") == adult.get("town"):
             p["place"] = adult["place"]
-        detail = f"{p['name']} asked {adult['name']} for care and food."
+        detail = f"{p['name']} pidió cuidados y comida a {adult['name']}."
         links.append(dict(actor=p["id"], target=target, detail=detail))
         messages[target].append(detail)
         return detail
     if action == "learn":
         i = (p["id"]+w["tick"]) % 3
         p["expertise"][i] += 1
-        return f"Practiced {p['vocation'].lower()} skills. Gained 1 {('welfare','industry','knowledge')[i]} experience."
+        return f"Practicó habilidades de {i18n.label(p['vocation']).lower()}. Ganó 1 de experiencia en {('bienestar','industria','conocimiento')[i]}."
     return _birth(w, people, p, babies, events, messages, links)
 
 
@@ -226,10 +229,10 @@ def finish(w, people, babies, messages, events, links, missed):
         pid = p["id"]
         if tick % YEAR == p["birthday"]:
             p["age"] += 1
-            messages[pid].append(f"Turned {p['age']}.")
+            messages[pid].append(f"Cumplió {p['age']} años.")
             if p["age"] == 18:
                 p["role"] = p.pop("vocation")
-                detail = f"{p['name']} came of age and became a {p['role'].lower()}."
+                detail = f"{p['name']} alcanzó la mayoría de edad y se convirtió en {i18n.label(p['role']).lower()}."
                 messages[pid].append(detail)
                 events.append(detail)
         if p["health"] <= 0 or p["age"] >= p["lifespan"]:
@@ -238,7 +241,7 @@ def finish(w, people, babies, messages, events, links, missed):
             life["deaths"] += 1
             life["memorial"][str(pid)] = tick
             life["retired_names"].extend([p["name"], *p.get("former_names", [])])
-            detail = f"{p['name']} died of {cause} at age {p['age']}."
+            detail = f"{p['name']} murió de {i18n.label(cause)} a los {p['age']} años."
             messages[pid].append(detail)
             events.append(detail)
             dead.append(p)
@@ -255,22 +258,22 @@ def finish(w, people, babies, messages, events, links, missed):
             portion = min(food, 7-heir["food"])
             heir["food"] += portion
             food -= portion
-            detail = f"{heir['name']} inherited {coins} coins and {portion} rations from {p['name']}."
+            detail = f"{heir['name']} heredó {coins} monedas y {portion} raciones de {p['name']}."
             messages[heir["id"]].append(detail)
             messages[pid].append(detail)
             links.append(dict(actor=pid, target=heir["id"], detail=detail))
         else:
             w["treasury"] += coins
-            messages[pid].append(f"Returned {coins} coins to the treasury.")
+            messages[pid].append(f"Devolvió {coins} monedas al tesoro.")
         if food:
             added = min(food, max(0, w["pantry_capacity"] - w["food"]))
             w["food"] += added
-            messages[pid].append(f"Returned {added} rations to the pantry. {food-added} spoiled.")
+            messages[pid].append(f"Devolvió {added} raciones a la despensa. {food-added} se echaron a perder.")
         for member in [p["parent"], *p["children"]]:
             if member in living:
-                messages[member].append(f"{p['name']} died of {p['cause']}.")
+                messages[member].append(f"{p['name']} murió de {i18n.label(p['cause'])}.")
     people.extend(babies)
     if life["gathered"]:
-        events.append(f"Residents foraged {life['gathered']} emergency rations.")
+        events.append(f"Los residentes recogieron {life['gathered']} raciones de emergencia.")
     if not living:
-        events.append("The last resident has died. The historical record remains available.")
+        events.append("El último residente ha muerto. El registro histórico sigue disponible.")

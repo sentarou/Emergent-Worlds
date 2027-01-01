@@ -71,7 +71,6 @@ class GiftTests(unittest.TestCase):
         self.assertEqual(gifts.history(self.db), [])
 
     def test_schema_upgrade_preserves_old_and_pending_receipts_and_allows_new_ids(self):
-        # Start with the actual first-generation layout and a non-contiguous ID.
         self.db.executescript("""
             DROP TABLE gifts;
             CREATE TABLE gifts(
@@ -124,12 +123,12 @@ class GiftTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "unapplied")
         self.assertEqual((receipt["applied"], receipt["overflow"]), (0, 0))
         self.assertEqual((receipt["before"], receipt["after"]), (None, None))
-        self.assertIn("died", receipt["detail"])
+        self.assertIn("murió", receipt["detail"])
         self.assertEqual((w, people, effects), (original[0], original[1], original[3]))
         self.assertEqual(events, original[2] + [receipt["detail"]])
         with self.db:
             self.assertEqual(gifts.enqueue(self.db, *args), receipt)
-        with self.assertRaisesRegex(ValueError, "living"), self.db:
+        with self.assertRaisesRegex(ValueError, "vivo"), self.db:
             gifts.enqueue(self.db, "new", "food", 1, 1)
         self.assertEqual(gifts.history(self.db), [receipt])
         for roster in [people, people[1:]]:
@@ -137,7 +136,7 @@ class GiftTests(unittest.TestCase):
             self.assertEqual(gifts.replay(self.db, w, roster, replay_events), [receipt])
             self.assertEqual(replay_events, events)
         people[0].pop("died")
-        with self.assertRaisesRegex(ValueError, "reproduce"):
+        with self.assertRaisesRegex(ValueError, "reprodujo"):
             gifts.replay(self.db, w, people, [])
 
     def test_emergency_source_redaction_replay_and_announcement_use_actual_credit(self):
@@ -162,9 +161,9 @@ class GiftTests(unittest.TestCase):
             replay = dict(tick=1, food=50, pantry_capacity=650, life={})
             prior_events = []
             self.assertEqual(gifts.replay(db, replay, [], prior_events), [first])
-            self.assertEqual(prior_events, ["Owner gift #1 added 600 food to the pantry. 100 exceeded capacity."])
+            self.assertEqual(prior_events, ["El regalo del propietario #1 añadió 600 comida a la despensa. 100 excedió la capacidad."])
             gifts.announce(db, replay, prior_events)
-            self.assertIn("600 emergency food", replay["life"]["aid"])
+            self.assertIn("600 raciones de comida de emergencia", replay["life"]["aid"])
             self.assertNotIn("#2", replay["life"]["aid"])
             replay.update(tick=2, food=0, life={})
             self.assertEqual(gifts.replay(db, replay, [], []), [second, ordinary])
@@ -174,9 +173,9 @@ class GiftTests(unittest.TestCase):
             self.assertEqual(world, replay)
             self.assertEqual(world["food"], 420)
             aid = world["life"]["aid"]
-            self.assertIn("The gods gifted 1000 emergency food", aid)
-            self.assertIn("#1 added 600 on turn 1", aid)
-            self.assertIn("#2 added 400 on turn 2", aid)
+            self.assertIn("Los dioses regalaron 1000 raciones de comida de emergencia", aid)
+            self.assertIn("el regalo #1 añadió 600 en el turno 1", aid)
+            self.assertIn("el regalo #2 añadió 400 en el turno 2", aid)
             self.assertEqual(events.count(aid), 1)
             self.assertNotIn(prefix, json.dumps([pending, records, world, events]))
             self.assertEqual(db.total_changes, 0)
@@ -228,8 +227,8 @@ class GiftTests(unittest.TestCase):
         self.assertEqual(events[len(original[2]):], [r["detail"] for r in receipts])
         unaffected = effects[2]
         gifts.remember(receipts, effects)
-        self.assertIn("18 energy", effects[1])
-        self.assertIn("1 food", effects[1])
+        self.assertIn("18 energía", effects[1])
+        self.assertIn("1 comida", effects[1])
         self.assertEqual(effects[2], unaffected)
 
     def test_rollback_restores_pending_intent_and_saved_frames(self):
@@ -246,8 +245,8 @@ class GiftTests(unittest.TestCase):
         receipt, = self.commit()
         self.assertEqual(receipt["after"], 7)
         self.assertEqual(archive.residents(self.db, 1)[16]["food"], 7)
-        self.assertIn("Owner gifts", archive.recall(self.db, 2, 17)[0]["memory"])
-        self.assertNotIn("Owner gifts", archive.recall(self.db, 2, 18)[0]["memory"])
+        self.assertIn("Los regalos del propietario", archive.recall(self.db, 2, 17)[0]["memory"])
+        self.assertNotIn("Los regalos del propietario", archive.recall(self.db, 2, 18)[0]["memory"])
 
     def test_read_only_replay_order_pagination_and_person_filter(self):
         w, people, events, *_ = self.boundary()
